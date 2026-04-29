@@ -33,7 +33,7 @@ class MainScreen extends ConsumerStatefulWidget {
 class _MainScreenState extends ConsumerState<MainScreen> {
   final _textCtrl = TextEditingController();
 
-  static const _snackDuration = Duration(seconds: 2);
+  static const _snackDuration = Duration(seconds: 3);
 
   @override
   void dispose() {

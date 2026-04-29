@@ -26,7 +26,7 @@ List<TodoItem> _applyArchiveSort(List<TodoItem> list, SortOrder order) {
 class ArchiveScreen extends ConsumerWidget {
   const ArchiveScreen({super.key});
 
-  static const _snackDuration = Duration(seconds: 2);
+  static const _snackDuration = Duration(seconds: 3);
 
   bool get _isDesktop =>
       Platform.isMacOS || Platform.isWindows || Platform.isLinux;
