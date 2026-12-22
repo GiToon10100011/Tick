@@ -20,6 +20,8 @@
     "build",
     "dist",
     "ios",
-    "server"
+    "server",
+    "scripts",
+    "neon.ts"
   ]
 }
