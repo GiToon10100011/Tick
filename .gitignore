@@ -1,50 +1,44 @@
-# iOS dart-define decoded xcconfig (빌드 시 자동 생성)
-ios/Flutter/DartDefines.xcconfig
-
-# Miscellaneous
+# 비밀값
 .env
 .env.*
-*.class
-*.log
-*.pyc
-*.swp
-.DS_Store
-.atom/
-.build/
-.buildlog/
-.history
-.svn/
-.swiftpm/
-migrate_working_dir/
+!.env.example
 
-# IntelliJ related
-*.iml
-*.ipr
-*.iws
-.idea/
+# 의존성
+node_modules/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# Expo
+.expo/
+dist/
+expo-env.d.ts
+.metro-health-check*
 
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
+# prebuild 생성물 (커밋하지 않음)
+/ios/
+/android/
+.kotlin/
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+
+# Vercel
+.vercel/
+
+# 테스트, 타입
+/coverage/
+*.tsbuildinfo
+
+# 옛 Flutter 생성물 (로컬에 남아 있음)
+/build/
 .dart_tool/
 .flutter-plugins-dependencies
-.pub-cache/
-.pub/
-/build/
-/coverage/
 
-# Symbolication related
-app.*.symbols
-
-# Obfuscation related
-app.*.map.json
-
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
+# 기타
+*.log
+*.swp
+.DS_Store
+.history
+.idea/
+*.iml
