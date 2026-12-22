@@ -22,7 +22,7 @@ export const auth = betterAuth({
   },
   session: { expiresIn: 90 * DAY },
   // 기본값은 NODE_ENV가 production일 때만 켜진다. 주소가 공개되므로 항상 켠다.
-  // 접속 IP는 X-Forwarded-For로 구분한다. Neon이 이 헤더를 실제 IP로 덮어쓰는 것을 dev에서 확인했다.
+  // 접속 IP는 X-Forwarded-For로 구분한다. 클라이언트가 위조한 값은 Neon이 덮어쓴다(dev에서 확인).
   // 문서로 보장된 동작은 아니다. IP를 알 수 없으면 모두가 한 제한을 나눠 쓴다.
   rateLimit: { enabled: true, storage: 'database' },
   trustedOrigins: ['tick://', process.env.WEB_ORIGIN].filter((origin) => origin !== undefined),
