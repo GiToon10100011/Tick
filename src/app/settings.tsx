@@ -8,7 +8,7 @@ import { requestSignOut } from '@/auth/requestSignOut';
 import { CategoryManager } from '@/categories/CategoryManager';
 import { useUi, type ThemeSetting } from '@/compose/uiStore';
 import { useData } from '@/data/dataStore';
-import { space } from '@/theme/tokens';
+import { COLUMN, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
@@ -111,7 +111,13 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { gap: space[40], paddingHorizontal: space[24] },
+  content: {
+    alignSelf: 'center',
+    gap: space[40],
+    maxWidth: COLUMN,
+    paddingHorizontal: space[24],
+    width: '100%',
+  },
   // 화살표의 왼쪽 끝이 본문과 같은 24px에 오도록 버튼의 안쪽 여백만큼 당긴다.
   header: { alignItems: 'center', flexDirection: 'row', gap: space[4], marginLeft: -space[12] },
   section: { gap: space[12] },

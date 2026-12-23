@@ -11,7 +11,7 @@ import { selectArchived } from '@/data/selectors';
 import type { Item } from '@/data/types';
 import { formatDate } from '@/lib/date';
 import { SortMenu } from '@/list/SortMenu';
-import { space, type } from '@/theme/tokens';
+import { COLUMN, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { AppText } from '@/ui/AppText';
 import { confirm } from '@/ui/confirm';
@@ -64,7 +64,7 @@ export default function Archive() {
             완료한 할 일과 보관한 메모가 여기에 모여요
           </AppText>
         }
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, space[24]) }}
+        contentContainerStyle={[styles.column, { paddingBottom: Math.max(insets.bottom, space[24]) }]}
         style={styles.list}
       />
       <StatusBarCover />
@@ -147,6 +147,7 @@ function ArchivedRow({ item, onRemove }: { item: Item; onRemove: (item: Item) =>
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   list: { flex: 1 },
+  column: { alignSelf: 'center', maxWidth: COLUMN, width: '100%' },
   // 화살표의 왼쪽 끝이 목록과 같은 24px에 오도록 버튼의 안쪽 여백만큼 당긴다.
   header: {
     alignItems: 'center',
@@ -169,5 +170,11 @@ const styles = StyleSheet.create({
   buttons: { alignSelf: 'center', flexDirection: 'row' },
   rule: { bottom: 0, height: 1, left: space[24], position: 'absolute', right: space[24] },
   action: { alignItems: 'center', justifyContent: 'center', width: 96 },
-  snackbar: { left: space[12], position: 'absolute', right: space[12] },
+  snackbar: {
+    left: space[12],
+    marginHorizontal: 'auto',
+    maxWidth: COLUMN,
+    position: 'absolute',
+    right: space[12],
+  },
 });

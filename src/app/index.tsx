@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoginNotice } from '@/auth/LoginNotice';
@@ -9,10 +9,13 @@ import { CategorySheet } from '@/categories/CategorySheet';
 import { Composer } from '@/compose/Composer';
 import { useUi } from '@/compose/uiStore';
 import { useData } from '@/data/dataStore';
+import { ShortcutHints } from '@/desktop/ShortcutHints';
+import { Sidebar } from '@/desktop/Sidebar';
+import { useIsWide } from '@/desktop/useIsWide';
 import { ItemList } from '@/list/ItemList';
 import { KindFilter } from '@/list/KindFilter';
 import { SortMenu } from '@/list/SortMenu';
-import { space, WIDE } from '@/theme/tokens';
+import { COLUMN, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { IconButton } from '@/ui/IconButton';
 import { OptionRow } from '@/ui/OptionRow';
@@ -22,7 +25,7 @@ import { useReturnFocus } from '@/ui/useReturnFocus';
 
 export default function Home() {
   const insets = useSafeAreaInsets();
-  const wide = useWindowDimensions().width >= WIDE;
+  const wide = useIsWide();
   const root = useReturnFocus();
   // 쓰는 중인 글도 이 저장소에 있어, 통째로 구독하면 글자마다 화면 전체를 다시 그린다.
   const view = useUi((s) => s.view);
@@ -50,11 +53,13 @@ export default function Home() {
 
   return (
     <View ref={root} style={styles.screen}>
+      {/* 너비가 바뀌어도 쓰던 글과 초점이 남도록 입력창은 두 배치에서 같은 자리에 둔다. */}
+      {wide && <Sidebar onAdd={() => setSheet('view')} onOpen={go} />}
       <KeyboardAvoidingView
         behavior="padding"
         // 입력창 아래에 이미 안전 영역만큼 여백이 있으므로 키보드 위로는 8px만 띄운다.
         keyboardVerticalOffset={Math.min(0, space[8] - insets.bottom)}
-        style={styles.screen}
+        style={styles.main}
       >
         <ItemList
           addedId={addedId}
@@ -70,11 +75,15 @@ export default function Home() {
                 </AppText>
                 <View style={styles.tools}>
                   <IconButton icon="search" label="카테고리 찾기" onPress={() => setSheet('view')} />
-                  <IconButton icon="more-horizontal" label="더 보기" onPress={() => setSheet('menu')} />
+                  <IconButton
+                    icon={wide ? 'sliders' : 'more-horizontal'}
+                    label={wide ? '정렬' : '더 보기'}
+                    onPress={() => setSheet('menu')}
+                  />
                 </View>
               </View>
               <LoginNotice />
-              <CategoryBar onAdd={() => setSheet('view')} />
+              {!wide && <CategoryBar onAdd={() => setSheet('view')} />}
               <KindFilter />
             </>
           }
@@ -83,6 +92,7 @@ export default function Home() {
         <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, space[12]) }]}>
           <Snackbar />
           <Composer onAdd={(item) => setAddedId(item.id)} onPickCategory={() => setSheet('compose')} />
+          {wide && <ShortcutHints />}
         </View>
       </KeyboardAvoidingView>
       <CategorySheet
@@ -101,20 +111,25 @@ export default function Home() {
       />
       <SortMenu
         visible={sheet === 'menu'}
-        title="더 보기"
+        title={wide ? '정렬' : '더 보기'}
         value={sortActive}
         onChange={setSortActive}
         onClose={close}
       >
-        <OptionRow icon="archive" label="아카이브" onPress={() => go('/archive')} />
-        <OptionRow icon="settings" label="설정" onPress={() => go('/settings')} />
+        {!wide && (
+          <>
+            <OptionRow icon="archive" label="아카이브" onPress={() => go('/archive')} />
+            <OptionRow icon="settings" label="설정" onPress={() => go('/settings')} />
+          </>
+        )}
       </SortMenu>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
+  screen: { flex: 1, flexDirection: 'row' },
+  main: { flex: 1 },
   title: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -124,5 +139,11 @@ const styles = StyleSheet.create({
   },
   name: { flexShrink: 1 },
   tools: { flexDirection: 'row' },
-  composer: { paddingHorizontal: space[12], paddingTop: space[8] },
+  composer: {
+    alignSelf: 'center',
+    maxWidth: COLUMN,
+    paddingHorizontal: space[12],
+    paddingTop: space[8],
+    width: '100%',
+  },
 });

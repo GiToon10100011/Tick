@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { Modal, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { radius, space, WIDE } from '@/theme/tokens';
+import { useIsWide } from '@/desktop/useIsWide';
+import { COLUMN, radius, space } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { AppText } from './AppText';
 import { IconButton } from './IconButton';
@@ -45,7 +46,7 @@ type Props = PanelProps & {
 export function Sheet({ visible, onShow, ...panel }: Props) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
-  const wide = useWindowDimensions().width >= WIDE;
+  const wide = useIsWide();
 
   if (Platform.OS !== 'web') {
     return (
@@ -112,5 +113,5 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     width: '100%',
   },
-  cardWide: { borderRadius: radius.card, maxWidth: 680 },
+  cardWide: { borderRadius: radius.card, maxWidth: COLUMN },
 });

@@ -99,4 +99,7 @@ export const type: Record<TypeRole, TypeStyle> = {
 export const monoFont = 'GeistMono_500Medium';
 
 /** 이 너비부터 넓은 화면 배치를 쓴다. */
-export const WIDE = 768;
+export const WIDE = 900;
+
+/** 목록과 입력창, 카드의 최대 너비. */
+export const COLUMN = 680;

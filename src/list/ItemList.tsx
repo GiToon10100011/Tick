@@ -8,7 +8,7 @@ import { useUi } from '@/compose/uiStore';
 import { useData } from '@/data/dataStore';
 import { selectActive } from '@/data/selectors';
 import type { Item } from '@/data/types';
-import { space } from '@/theme/tokens';
+import { COLUMN, space } from '@/theme/tokens';
 
 import { archiveWithUndo } from './archiveWithUndo';
 import { EmptyState } from './EmptyState';
@@ -93,5 +93,5 @@ export function ItemList({ header, addedId }: Props) {
 const styles = StyleSheet.create({
   list: { flex: 1 },
   header: { gap: space[16], paddingHorizontal: space[24] },
-  content: { paddingBottom: space[24] },
+  content: { alignSelf: 'center', maxWidth: COLUMN, paddingBottom: space[24], width: '100%' },
 });

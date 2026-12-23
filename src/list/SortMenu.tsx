@@ -28,7 +28,7 @@ export function SortMenu({ visible, title, value, onChange, onClose, children }:
     <Sheet visible={visible} title={title} onClose={onClose}>
       <View style={styles.group}>
         {/* 정렬만 있는 시트는 제목이 이미 정렬이다. */}
-        {children !== undefined && <AppText role="ui">정렬</AppText>}
+        {children && <AppText role="ui">정렬</AppText>}
         <View style={styles.rows}>
           {SORTS.map(({ sort, label }) => (
             <OptionRow
@@ -43,7 +43,7 @@ export function SortMenu({ visible, title, value, onChange, onClose, children }:
           ))}
         </View>
       </View>
-      {children !== undefined && <View style={styles.rows}>{children}</View>}
+      {children && <View style={styles.rows}>{children}</View>}
     </Sheet>
   );
 }

@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { space, WIDE } from '@/theme/tokens';
+import { useIsWide } from '@/desktop/useIsWide';
+import { space } from '@/theme/tokens';
 
 /** 로그인과 가입 화면의 틀. 폰에서는 위에서 시작하고 넓은 창에서는 가운데에 놓인다. */
 export function AuthPage({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
-  const wide = useWindowDimensions().width >= WIDE;
+  const wide = useIsWide();
   return (
     <ScrollView
       automaticallyAdjustKeyboardInsets
