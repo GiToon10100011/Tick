@@ -9,6 +9,8 @@ import { useData } from '@/data/dataStore';
 
 import { useAuth } from '../authStore';
 
+// 위젯은 네이티브 모듈이라 테스트 환경에 없다.
+jest.mock('@/widgets/syncWidgets', () => ({ syncWidgets: () => {} }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );

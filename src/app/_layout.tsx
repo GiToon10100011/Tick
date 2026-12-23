@@ -13,9 +13,11 @@ import { space } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
+import { syncWidgets } from '@/widgets/syncWidgets';
 
 SplashScreen.preventAutoHideAsync();
 connect();
+syncWidgets();
 
 export default function RootLayout() {
   const { colors } = useTheme();
