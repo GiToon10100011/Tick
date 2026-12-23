@@ -300,7 +300,35 @@ describe('로그아웃한 계정 정리', () => {
     expect(await saved()).toBeNull();
   });
 
-  test('보내지 못한 글이 있으면 남기고, 다시 열면 이어서 보낸다', async () => {
+  test('읽을 수 없어 따로 둔 복사본도 지운다', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    await AsyncStorage.setItem('tick:data:u1', '{"base": 깨진 글');
+    await data().open('u1');
+    expect(await AsyncStorage.getItem('tick:data:u1:broken')).toBe('{"base": 깨진 글');
+    await data().forget('u1');
+
+    expect(await AsyncStorage.getAllKeys()).toEqual([]);
+    warn.mockRestore();
+  });
+
+  test('한 번도 열지 못한 읽을 수 없는 목록도 지운다', async () => {
+    await AsyncStorage.setItem('tick:data:u1', '{"base": 깨진 글');
+    await data().forget('u1');
+
+    expect(await saved()).toBeNull();
+  });
+
+  test('보내지 못한 글이 있으면 그 글만 남기고 서버에서 받은 목록은 지운다', async () => {
+    await data().open('u1');
+    side.setBase(snapshot(item('서버 글')));
+    data().addItem(todo('못 보낸 글'));
+    await data().forget('u1');
+
+    expect(await saved()).toContain('못 보낸 글');
+    expect(await saved()).not.toContain('서버 글');
+  });
+
+  test('보내지 못한 글이 있으면 다시 열었을 때 이어서 보낸다', async () => {
     await data().open('u1');
     side.setBase(snapshot(item('서버 글')));
     const added = data().addItem(todo('못 보낸 글'));
@@ -308,7 +336,7 @@ describe('로그아웃한 계정 정리', () => {
     expect(data().userId).toBeNull();
 
     await data().open('u1');
-    expect(texts()).toEqual(['서버 글', '못 보낸 글']);
+    expect(texts()).toEqual(['못 보낸 글']);
     expect(side.getOps()).toMatchObject([{ type: 'insert', id: added?.id }]);
   });
 

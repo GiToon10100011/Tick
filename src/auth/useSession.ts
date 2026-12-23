@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useData } from '@/data/dataStore';
 
@@ -19,6 +19,8 @@ export function useSession() {
     void useAuth.getState().restore();
   }, []);
 
+  const lastUserId = useRef<string | null>(null);
+
   // needsLogin이 풀리면 같은 사용자로 다시 열어 멈춘 동기화를 이어 간다.
   useEffect(() => {
     let current = true;
@@ -27,6 +29,10 @@ export function useSession() {
       useData.getState().close();
       return;
     }
+    // 로그인이 풀린 채 다른 계정으로 들어오면 로그아웃을 거치지 않으므로 여기서 앞 계정을 정리한다.
+    const left = lastUserId.current;
+    lastUserId.current = userId;
+    if (left !== null && left !== userId) void useData.getState().forget(left);
     useData
       .getState()
       .open(userId)

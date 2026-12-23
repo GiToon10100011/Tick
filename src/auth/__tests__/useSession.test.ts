@@ -55,6 +55,30 @@ test('로그아웃하면 목록을 닫는다', async () => {
   expect(useData.getState().userId).toBeNull();
 });
 
+const list = JSON.stringify({ base: { items: [], categories: [] }, ops: [] });
+
+test('로그인이 풀린 채 다른 계정으로 들어오면 앞 계정의 목록을 지운다', async () => {
+  await AsyncStorage.multiSet([['tick:lastUserId', 'u1'], ['tick:data:u1', list]]);
+  await start();
+  await setAuth({ needsLogin: true });
+
+  await setAuth({ userId: 'u2', needsLogin: false });
+
+  await waitFor(() => expect(useData.getState().userId).toBe('u2'));
+  await waitFor(async () => expect(await AsyncStorage.getItem('tick:data:u1')).toBeNull());
+});
+
+test('로그인이 풀렸다가 같은 계정으로 들어오면 목록을 남긴다', async () => {
+  await AsyncStorage.multiSet([['tick:lastUserId', 'u1'], ['tick:data:u1', list]]);
+  await start();
+  await setAuth({ needsLogin: true });
+
+  await setAuth({ needsLogin: false });
+
+  expect(useData.getState().userId).toBe('u1');
+  expect(await AsyncStorage.getItem('tick:data:u1')).toBe(list);
+});
+
 test('나중에 로그인해 목록을 여는 동안에도 준비된 상태를 유지한다', async () => {
   const session = await start();
   jest.mocked(AsyncStorage.getItem).mockReturnValueOnce(new Promise(() => {}));

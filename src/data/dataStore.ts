@@ -13,7 +13,7 @@ type Data = Saved & {
   view: Snapshot; // applyOps(base, ops)
   open(userId: string): Promise<void>;
   close(): void;
-  forget(userId: string): Promise<void>; // 로그아웃한 계정의 저장본을 지운다. 못 보낸 변경이 있으면 남긴다.
+  forget(userId: string): Promise<void>; // 떠난 계정의 저장본을 지운다. 못 보낸 변경이 있으면 그 변경만 남긴다.
   addItem(input: { text: string; kind: Kind; category_id: string | null }): Item | null;
   updateItem(id: string, patch: Partial<Pick<Item, 'text' | 'kind' | 'category_id'>>): void;
   archiveItem(id: string): void;
@@ -148,9 +148,13 @@ export const useData = create<Data>()((set, get) => {
       writes = writes
         .then(async () => {
           const raw = await AsyncStorage.getItem(key);
-          if (raw !== null && parse(raw)?.ops.length === 0) await AsyncStorage.removeItem(key);
+          const ops = (raw === null ? null : parse(raw))?.ops ?? [];
+          // 서버에서 받은 목록은 다시 로그인하면 새로 받으므로 못 보낸 변경만 있으면 된다.
+          if (ops.length > 0) await AsyncStorage.setItem(key, JSON.stringify({ base: EMPTY, ops }));
+          else await AsyncStorage.removeItem(key);
+          await AsyncStorage.removeItem(`${key}:broken`);
         })
-        .catch(() => console.warn('로그아웃한 계정의 목록을 이 기기에서 지우지 못했습니다.'));
+        .catch(() => console.warn('떠난 계정의 목록을 이 기기에서 지우지 못했습니다.'));
       await writes;
     },
 
