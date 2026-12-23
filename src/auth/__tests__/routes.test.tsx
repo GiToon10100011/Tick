@@ -153,7 +153,7 @@ describe('tick://compose 링크', () => {
 
   test('저장된 모드를 읽는 중에 열어도 링크의 모드가 이긴다', async () => {
     await rememberLastUser();
-    const saved = { mode: 'todo', draft: '쓰던 글', filter: 'all', view: null };
+    const saved = { owner: u1.userId, mode: 'todo', draft: '쓰던 글', filter: 'all', view: null };
     await AsyncStorage.setItem('tick:ui', JSON.stringify({ state: saved, version: 0 }));
     const real = jest.mocked(AsyncStorage.getItem).getMockImplementation()!;
     let release!: () => void;

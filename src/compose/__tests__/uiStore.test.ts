@@ -17,13 +17,20 @@ beforeEach(async () => {
 const saved = async () => JSON.parse((await AsyncStorage.getItem('tick:ui')) ?? 'null')?.state;
 
 describe('useUi', () => {
-  it('모드, 글, 필터, 보고 있는 카테고리만 저장한다', async () => {
+  it('주인, 모드, 글, 필터, 보고 있는 카테고리만 저장한다', async () => {
+    ui().enterAccount('u1');
     ui().setView('seoul');
     ui().setFilter('memo');
     ui().setDraft('을지로 카페');
     ui().focusComposer();
     await tick();
-    expect(await saved()).toEqual({ mode: 'memo', draft: '을지로 카페', filter: 'memo', view: 'seoul' });
+    expect(await saved()).toEqual({
+      owner: 'u1',
+      mode: 'memo',
+      draft: '을지로 카페',
+      filter: 'memo',
+      view: 'seoul',
+    });
   });
 
   it('다시 열면 쓰던 상태로 돌아오고 분류는 보고 있던 카테고리를 따른다', async () => {
@@ -80,5 +87,65 @@ describe('useUi', () => {
     ui().focusComposer();
     ui().leaveAccount();
     expect(ui().focusToken).toBe(0);
+  });
+});
+
+describe('저장본의 주인', () => {
+  const mine = { owner: 'u1', mode: 'memo', draft: '비밀 메모', filter: 'memo', view: 'seoul' };
+  const put = (state: object) => AsyncStorage.setItem('tick:ui', JSON.stringify({ state, version: 0 }));
+  const cleared = { mode: 'memo', draft: '', filter: 'all', view: null, composeCategory: null };
+
+  it('같은 계정으로 들어오면 쓰던 상태를 그대로 쓴다', async () => {
+    await put(mine);
+    await useUi.persist.rehydrate();
+    ui().enterAccount('u1');
+    expect(ui()).toMatchObject({ mode: 'memo', draft: '비밀 메모', filter: 'memo', view: 'seoul' });
+  });
+
+  it('다른 계정으로 들어오면 모드만 남기고 기기에서도 지운다', async () => {
+    await put(mine);
+    await useUi.persist.rehydrate();
+    ui().enterAccount('u2');
+    expect(ui()).toMatchObject(cleared);
+    await tick();
+    expect(await saved()).toEqual({ owner: 'u2', mode: 'memo', draft: '', filter: 'all', view: null });
+  });
+
+  it('주인이 적히지 않은 저장본은 버린다', async () => {
+    await put({ ...mine, owner: undefined });
+    await useUi.persist.rehydrate();
+    ui().enterAccount('u1');
+    expect(ui()).toMatchObject(cleared);
+  });
+
+  it('저장본을 읽기 전에 다른 계정으로 들어와도 앞 계정의 글이 돌아오지 않는다', async () => {
+    await put(mine);
+    const reading = useUi.persist.rehydrate();
+    ui().enterAccount('u2');
+    await reading;
+    expect(ui()).toMatchObject(cleared);
+  });
+
+  it('저장본을 읽기 전에 같은 계정으로 들어와도 쓰던 글이 기기에 남는다', async () => {
+    await put(mine);
+    const reading = useUi.persist.rehydrate();
+    ui().enterAccount('u1');
+    await reading;
+    await tick();
+    expect(ui().draft).toBe('비밀 메모');
+    expect(await saved()).toEqual(mine);
+  });
+
+  it('지우기에 실패한 글도 다음 계정에는 보이지 않는다', async () => {
+    await put(mine);
+    await useUi.persist.rehydrate();
+    jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('disk'));
+    ui().leaveAccount();
+    await tick();
+    expect((await saved()).draft).toBe('비밀 메모');
+
+    await useUi.persist.rehydrate();
+    ui().enterAccount('u2');
+    expect(ui()).toMatchObject(cleared);
   });
 });

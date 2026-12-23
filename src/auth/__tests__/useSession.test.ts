@@ -93,6 +93,22 @@ test('같은 계정으로 다시 들어오면 쓰던 글을 남기고, 다른 �
   expect(useUi.getState().draft).toBe('');
 });
 
+test.each([
+  ['다른 계정', 'u1', ''],
+  ['같은 계정', 'u2', '비밀 메모'],
+])('앱을 켤 때 저장된 글이 %s의 것이면 주인에 맞게 다룬다', async (_name, owner, draft) => {
+  const state = { owner, mode: 'todo', draft: '비밀 메모', filter: 'all', view: null };
+  await AsyncStorage.multiSet([
+    ['tick:lastUserId', 'u2'],
+    ['tick:ui', JSON.stringify({ state, version: 0 })],
+  ]);
+  await useUi.persist.rehydrate();
+
+  await start();
+
+  expect(useUi.getState().draft).toBe(draft);
+});
+
 test('나중에 로그인해 목록을 여는 동안에도 준비된 상태를 유지한다', async () => {
   const session = await start();
   jest.mocked(AsyncStorage.getItem).mockReturnValueOnce(new Promise(() => {}));
