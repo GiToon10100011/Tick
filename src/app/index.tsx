@@ -1,19 +1,25 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoginNotice } from '@/auth/LoginNotice';
 import { requestSignOut } from '@/auth/requestSignOut';
 import { Composer } from '@/compose/Composer';
+import { useUi } from '@/compose/uiStore';
 import { useData } from '@/data/dataStore';
-import { space } from '@/theme/tokens';
+import { ItemList } from '@/list/ItemList';
+import { KindFilter } from '@/list/KindFilter';
+import { space, WIDE } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
+import { Snackbar } from '@/ui/Snackbar';
 
-/** 임시 목록. 로그인과 동기화를 확인하는 데 쓰고 Task 9에서 홈으로 바뀐다. */
 export default function Home() {
   const insets = useSafeAreaInsets();
-  const items = useData((s) => s.view.items);
+  const wide = useWindowDimensions().width >= WIDE;
+  const view = useUi((s) => s.view);
+  const categoryName = useData((s) => s.view.categories.find((c) => c.id === view)?.name);
+  const [addedId, setAddedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function signOut() {
@@ -32,33 +38,32 @@ export default function Home() {
       keyboardVerticalOffset={Math.min(0, space[8] - insets.bottom)}
       style={styles.screen}
     >
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        style={styles.screen}
-        contentContainerStyle={[styles.page, { paddingTop: insets.top + space[24] }]}
-      >
-        <AppText role="heading" accessibilityRole="header">
-          전체
-        </AppText>
-        <LoginNotice />
-        <View style={styles.list}>
-          {items
-            .filter((item) => !item.is_archived)
-            .map((item) => (
-              <AppText key={item.id} role="body">
-                {item.text}
+      <ItemList
+        addedId={addedId}
+        header={
+          <>
+            <AppText role={wide ? 'headingLg' : 'heading'} accessibilityRole="header">
+              {categoryName ?? '전체'}
+            </AppText>
+            <LoginNotice />
+            <KindFilter />
+          </>
+        }
+        // 로그아웃은 Task 11에서 설정 화면으로 옮긴다.
+        footer={
+          <>
+            {error !== null && (
+              <AppText role="ui" color="title" accessibilityRole="alert">
+                {error}
               </AppText>
-            ))}
-        </View>
-        {error !== null && (
-          <AppText role="ui" color="title" accessibilityRole="alert">
-            {error}
-          </AppText>
-        )}
-        <Button variant="ghost" label="로그아웃" onPress={() => void signOut()} />
-      </ScrollView>
+            )}
+            <Button variant="ghost" label="로그아웃" onPress={() => void signOut()} />
+          </>
+        }
+      />
       <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, space[12]) }]}>
-        <Composer />
+        <Snackbar />
+        <Composer onAdd={(item) => setAddedId(item.id)} />
       </View>
     </KeyboardAvoidingView>
   );
@@ -66,7 +71,5 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  page: { gap: space[16], padding: space[24] },
-  list: { gap: space[12] },
   composer: { paddingHorizontal: space[12], paddingTop: space[8] },
 });

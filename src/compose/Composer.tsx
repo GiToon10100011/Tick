@@ -11,7 +11,7 @@ import { Platform, StyleSheet, TextInput, View, type TextInputKeyPressEvent } fr
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
 import { useData } from '@/data/dataStore';
-import type { Kind } from '@/data/types';
+import type { Item, Kind } from '@/data/types';
 import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { AppText } from '@/ui/AppText';
@@ -35,10 +35,11 @@ const MODES: Record<Kind, { icon: IconName; hint: string; switchLabel: string }>
   memo: { icon: 'align-left', hint: '메모 남기기…', switchLabel: '할 일로 전환' },
 };
 
-function add() {
+function add(): Item | null {
   const { mode, draft, composeCategory, afterAdd } = useUi.getState();
   const item = useData.getState().addItem({ text: draft, kind: mode, category_id: composeCategory });
   if (item) afterAdd(item);
+  return item;
 }
 
 function switchMode() {
@@ -57,9 +58,11 @@ function fitHeight(input: ComponentRef<typeof TextInput> | null) {
 type Props = {
   /** 분류 칩을 누르면 부른다. 없으면 칩을 보여 주지 않는다. */
   onPickCategory?: () => void;
+  /** 새 항목을 저장한 뒤 부른다. */
+  onAdd?: (item: Item) => void;
 };
 
-export function Composer({ onPickCategory }: Props) {
+export function Composer({ onPickCategory, onAdd }: Props) {
   const { colors, scheme } = useTheme();
   const mode = useUi((s) => s.mode);
   const draft = useUi((s) => s.draft);
@@ -76,6 +79,11 @@ export function Composer({ onPickCategory }: Props) {
   }, [focusToken]);
 
   useLayoutEffect(() => fitHeight(input.current), [draft]);
+
+  function submit() {
+    const item = add();
+    if (item) onAdd?.(item);
+  }
 
   // 웹에서는 버튼을 누르면 입력칸이 포커스를 잃으므로 이어서 쓸 수 있게 되돌린다.
   function keepTyping(action: () => void) {
@@ -98,7 +106,7 @@ export function Composer({ onPickCategory }: Props) {
     );
     if (!action) return;
     event.preventDefault();
-    if (action === 'submit') add();
+    if (action === 'submit') submit();
     else switchMode();
   }
 
@@ -134,7 +142,7 @@ export function Composer({ onPickCategory }: Props) {
           value={draft}
           onChangeText={useUi.getState().setDraft}
           submitBehavior={mode === 'todo' ? 'submit' : 'newline'}
-          onSubmitEditing={isWeb ? undefined : add}
+          onSubmitEditing={isWeb ? undefined : submit}
           onKeyPress={isWeb ? onWebKey : undefined}
           onLayout={isWeb ? () => fitHeight(input.current) : undefined}
           onFocus={() => setFocused(true)}
@@ -158,7 +166,7 @@ export function Composer({ onPickCategory }: Props) {
         icon="arrow-up"
         label="추가"
         disabled={draft.trim() === ''}
-        onPress={() => keepTyping(add)}
+        onPress={() => keepTyping(submit)}
       />
     </View>
   );

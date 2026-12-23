@@ -93,3 +93,6 @@ export const type: Record<TypeRole, TypeStyle> = {
 
 /** 키 힌트 전용 고정폭 글꼴 */
 export const monoFont = 'GeistMono_500Medium';
+
+/** 이 너비부터 넓은 화면 배치를 쓴다. */
+export const WIDE = 768;
