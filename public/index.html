@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>%WEB_TITLE%</title>
+    <!-- 색은 src/theme/tokens.ts의 bg와 같다. 앱이 뜨면 applyTheme이 고른 테마에 맞춘다. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafbfc" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171719" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      /* 스크롤은 화면 안의 목록이 한다. */
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      /* 앱이 뜨기 전에 흰 화면이 번쩍이지 않게 한다. */
+      html {
+        background-color: #fafbfc;
+      }
+      @media (prefers-color-scheme: dark) {
+        html {
+          background-color: #171719;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>Tick을 쓰려면 JavaScript를 켜 주세요.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

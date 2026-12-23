@@ -1,0 +1,9 @@
+.env*
+.neon
+.codex
+/build
+/docs
+/ios
+/scripts/migrate-from-supabase.ts
+/server
+/supabase
