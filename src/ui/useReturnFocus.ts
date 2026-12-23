@@ -15,9 +15,15 @@ export function useReturnFocus() {
   useFocusEffect(
     useCallback(() => {
       if (Platform.OS !== 'web') return;
-      if (last.current?.isConnected) last.current.focus({ preventScroll: true });
-
       const screen = root.current as unknown as HTMLElement | null;
+      const current = document.activeElement as HTMLElement | null;
+      if (screen?.contains(current)) {
+        // 돌아오면서 입력창이 먼저 초점을 받았다(단축키 T, M). 빼앗지 않는다.
+        last.current = current;
+      } else if (last.current?.isConnected) {
+        last.current.focus({ preventScroll: true });
+      }
+
       const remember = (e: FocusEvent) => {
         const target = e.target as HTMLElement;
         if (screen?.contains(target)) last.current = target;

@@ -97,6 +97,21 @@ test('48보다 적게 밀면 모드가 그대로다', async () => {
   expect(screen.getByLabelText(TODO)).toBeOnTheScreen();
 });
 
+test('화면이 뒤에 있는 동안 받은 초점 요청은 앞으로 나온 뒤에 한 번 들어준다', async () => {
+  const { focus } = jest.requireActual('@react-native/jest-preset/jest/MockNativeMethods').default;
+  focus.mockClear();
+  await render(<Composer active={false} />, { wrapper: GestureHandlerRootView });
+  await act(async () => useUi.getState().focusComposer());
+  expect(focus).not.toHaveBeenCalled();
+
+  await screen.rerender(<Composer active />);
+  expect(focus).toHaveBeenCalledTimes(1);
+
+  await screen.rerender(<Composer active={false} />);
+  await screen.rerender(<Composer active />);
+  expect(focus).toHaveBeenCalledTimes(1);
+});
+
 test('분류를 고를 수 있을 때만 분류 칩을 보여 준다', async () => {
   const onPickCategory = jest.fn();
   await render(<Composer />, { wrapper: GestureHandlerRootView });

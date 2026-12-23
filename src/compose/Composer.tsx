@@ -12,6 +12,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
 import { useData } from '@/data/dataStore';
 import type { Item, Kind } from '@/data/types';
+import { isMac, platform } from '@/desktop/modKey';
 import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { AppText } from '@/ui/AppText';
@@ -22,7 +23,6 @@ import { keyAction } from './composeRules';
 import { useUi } from './uiStore';
 
 const isWeb = Platform.OS === 'web';
-const isMac = isWeb && /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
 
 const SWIPE_DISTANCE = 48;
 const PAD_Y = space[10];
@@ -56,13 +56,15 @@ function fitHeight(input: ComponentRef<typeof TextInput> | null) {
 }
 
 type Props = {
+  /** 이 화면이 맨 앞에 있는지. 뒤에 있는 화면은 웹에서 초점을 받지 못해, 앞으로 나온 뒤에 옮긴다. */
+  active?: boolean;
   /** 분류 칩을 누르면 부른다. 없으면 칩을 보여 주지 않는다. */
   onPickCategory?: () => void;
   /** 새 항목을 저장한 뒤 부른다. */
   onAdd?: (item: Item) => void;
 };
 
-export function Composer({ onPickCategory, onAdd }: Props) {
+export function Composer({ active = true, onPickCategory, onAdd }: Props) {
   const { colors, scheme } = useTheme();
   const mode = useUi((s) => s.mode);
   const draft = useUi((s) => s.draft);
@@ -70,13 +72,16 @@ export function Composer({ onPickCategory, onAdd }: Props) {
   const categoryId = useUi((s) => s.composeCategory);
   const categoryName = useData((s) => s.view.categories.find((c) => c.id === categoryId)?.name);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const handledToken = useRef(0);
   const [focused, setFocused] = useState(false);
   const { icon, hint, switchLabel } = MODES[mode];
   const { lineHeight, ...font } = type.body;
 
   useEffect(() => {
+    if (!active || focusToken === handledToken.current) return;
+    handledToken.current = focusToken;
     if (focusToken > 0) input.current?.focus();
-  }, [focusToken]);
+  }, [active, focusToken]);
 
   useLayoutEffect(() => fitHeight(input.current), [draft]);
 
@@ -96,8 +101,7 @@ export function Composer({ onPickCategory, onAdd }: Props) {
     const action = keyAction(
       {
         key: e.key,
-        code: e.code,
-        mod: isMac ? e.metaKey : e.ctrlKey,
+        mod: isMac(platform) ? e.metaKey : e.ctrlKey,
         shift: e.shiftKey,
         // 한글을 조합하는 중의 Enter는 글자를 확정하는 키라서 저장으로 보지 않는다.
         composing: e.isComposing || e.keyCode === 229,
@@ -106,8 +110,7 @@ export function Composer({ onPickCategory, onAdd }: Props) {
     );
     if (!action) return;
     event.preventDefault();
-    if (action === 'submit') submit();
-    else switchMode();
+    submit();
   }
 
   const card = (

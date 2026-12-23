@@ -21,6 +21,9 @@ interface Ui extends UiState, Settings {
   /** 값이 바뀔 때마다 입력칸이 포커스를 가져간다. */
   focusToken: number;
   focusComposer(): void;
+  /** 홈의 카테고리 시트. 단축키로 다른 화면에서도 열 수 있어 홈 밖에 둔다. */
+  categoriesOpen: boolean;
+  showCategories(open: boolean): void;
   setDraft(draft: string): void;
   toggleMode(): void;
   setMode(mode: Kind): void;
@@ -85,6 +88,8 @@ export const useUi = create<Ui>()(
       owner: null,
       focusToken: 0,
       focusComposer: () => set((s) => ({ focusToken: s.focusToken + 1 })),
+      categoriesOpen: false,
+      showCategories: (categoriesOpen) => set({ categoriesOpen }),
       setDraft: (draft) => set({ draft }),
       toggleMode: () => set(rules.toggleMode),
       setMode: (mode) => set((s) => rules.setMode(s, mode)),
@@ -119,7 +124,7 @@ export const useUi = create<Ui>()(
 );
 
 function cleared(s: Ui, owner: string | null): Partial<Ui> {
-  return { ...empty, owner, mode: s.mode, focusToken: 0 };
+  return { ...empty, owner, mode: s.mode, focusToken: 0, categoriesOpen: false };
 }
 
 /** 저장본을 다 읽은 뒤에 실행한다. 먼저 바꾸면 저장본을 덮어쓰거나 저장본에 덮인다. */

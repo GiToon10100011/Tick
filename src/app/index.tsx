@@ -1,4 +1,4 @@
-import { router, type Href } from 'expo-router';
+import { router, useIsFocused, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,17 +27,20 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
   const root = useReturnFocus();
+  const active = useIsFocused();
   // 쓰는 중인 글도 이 저장소에 있어, 통째로 구독하면 글자마다 화면 전체를 다시 그린다.
   const view = useUi((s) => s.view);
   const composeCategory = useUi((s) => s.composeCategory);
   const sortActive = useUi((s) => s.sortActive);
-  const { setView, setComposeCategory, setSortActive } = useUi.getState();
+  const categoriesOpen = useUi((s) => s.categoriesOpen);
+  const { setView, setComposeCategory, setSortActive, showCategories } = useUi.getState();
   const userId = useData((s) => s.userId);
   const categories = useData((s) => s.view.categories);
   const categoryName = categories.find((c) => c.id === view)?.name;
   const [addedId, setAddedId] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<'view' | 'compose' | 'menu' | null>(null);
+  const [sheet, setSheet] = useState<'compose' | 'menu' | null>(null);
   const close = () => setSheet(null);
+  const findCategory = () => showCategories(true);
 
   // 보고 있던 카테고리가 다른 기기에서 지워지면 전체로 돌아간다.
   useEffect(() => {
@@ -54,7 +57,7 @@ export default function Home() {
   return (
     <View ref={root} style={styles.screen}>
       {/* 너비가 바뀌어도 쓰던 글과 초점이 남도록 입력창은 두 배치에서 같은 자리에 둔다. */}
-      {wide && <Sidebar onAdd={() => setSheet('view')} onOpen={go} />}
+      {wide && <Sidebar onAdd={findCategory} onOpen={go} />}
       <KeyboardAvoidingView
         behavior="padding"
         // 입력창 아래에 이미 안전 영역만큼 여백이 있으므로 키보드 위로는 8px만 띄운다.
@@ -74,7 +77,7 @@ export default function Home() {
                   {categoryName ?? '전체'}
                 </AppText>
                 <View style={styles.tools}>
-                  <IconButton icon="search" label="카테고리 찾기" onPress={() => setSheet('view')} />
+                  <IconButton icon="search" label="카테고리 찾기" onPress={findCategory} />
                   <IconButton
                     icon={wide ? 'sliders' : 'more-horizontal'}
                     label={wide ? '정렬' : '더 보기'}
@@ -83,7 +86,7 @@ export default function Home() {
                 </View>
               </View>
               <LoginNotice />
-              {!wide && <CategoryBar onAdd={() => setSheet('view')} />}
+              {!wide && <CategoryBar onAdd={findCategory} />}
               <KindFilter />
             </>
           }
@@ -91,16 +94,20 @@ export default function Home() {
         <StatusBarCover />
         <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, space[12]) }]}>
           <Snackbar />
-          <Composer onAdd={(item) => setAddedId(item.id)} onPickCategory={() => setSheet('compose')} />
+          <Composer
+            active={active}
+            onAdd={(item) => setAddedId(item.id)}
+            onPickCategory={() => setSheet('compose')}
+          />
           {wide && <ShortcutHints />}
         </View>
       </KeyboardAvoidingView>
       <CategorySheet
-        visible={sheet === 'view'}
+        visible={categoriesOpen}
         allLabel="전체"
         selected={view}
         onSelect={setView}
-        onClose={close}
+        onClose={() => showCategories(false)}
       />
       <CategorySheet
         visible={sheet === 'compose'}

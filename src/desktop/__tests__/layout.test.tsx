@@ -81,6 +81,23 @@ test('사이드바의 추가 버튼은 카테고리 시트를 연다', async () 
   expect(screen.getByLabelText('카테고리 이름')).toBeOnTheScreen();
 });
 
+test('밖에서 카테고리 시트를 열고, 닫은 뒤 다시 열 수 있다', async () => {
+  await open(1280);
+  await act(() => useUi.getState().showCategories(true));
+  expect(screen.getByLabelText('카테고리 이름')).toBeOnTheScreen();
+
+  await fireEvent.press(button('닫기'));
+  expect(screen.queryByLabelText('카테고리 이름')).toBeNull();
+  await act(() => useUi.getState().showCategories(true));
+  expect(screen.getByLabelText('카테고리 이름')).toBeOnTheScreen();
+});
+
+test('다른 화면에서 연 카테고리 시트는 홈이 뜨면 보인다', async () => {
+  useUi.getState().showCategories(true);
+  await open(1280);
+  expect(screen.getByLabelText('카테고리 이름')).toBeOnTheScreen();
+});
+
 test.each([
   ['아카이브', '/archive'],
   ['설정', '/settings'],

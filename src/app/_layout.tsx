@@ -10,6 +10,7 @@ import { useAuth } from '@/auth/authStore';
 import { useSession } from '@/auth/useSession';
 import { useUi } from '@/compose/uiStore';
 import { connect } from '@/data/connect';
+import { useShortcuts } from '@/desktop/useShortcuts';
 import { applyTheme } from '@/theme/applyTheme';
 import { fonts } from '@/theme/fonts';
 import { space } from '@/theme/tokens';
@@ -53,6 +54,7 @@ export default function RootLayout() {
   }, [ready]);
 
   useEffect(() => applyTheme(theme), [theme]);
+  useShortcuts();
 
   if (!ready) return null;
 

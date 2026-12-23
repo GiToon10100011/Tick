@@ -177,6 +177,14 @@ describe('저장본의 주인', () => {
     expect(await saved()).toMatchObject(mine);
   });
 
+  it('계정을 떠나면 열려 있던 카테고리 시트가 닫힌다', async () => {
+    await put(mine);
+    await useUi.persist.rehydrate();
+    ui().showCategories(true);
+    ui().leaveAccount();
+    expect(ui().categoriesOpen).toBe(false);
+  });
+
   it('지우기에 실패한 글도 다음 계정에는 보이지 않는다', async () => {
     await put(mine);
     await useUi.persist.rehydrate();

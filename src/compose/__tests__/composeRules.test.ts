@@ -20,7 +20,6 @@ const state = (over: Partial<UiState> = {}): UiState => ({
 
 const key = (over: Partial<Parameters<typeof keyAction>[0]> = {}) => ({
   key: 'Enter',
-  code: 'Enter',
   mod: false,
   shift: false,
   composing: false,
@@ -109,16 +108,13 @@ describe('keyAction', () => {
     ['할 일 Enter', key(), 'todo', 'submit'],
     ['할 일 Shift+Enter', key({ shift: true }), 'todo', null],
     ['할 일 mod+Enter', key({ mod: true }), 'todo', 'submit'],
-    ['할 일 숫자판 Enter', key({ code: 'NumpadEnter' }), 'todo', 'submit'],
     ['메모 Enter', key(), 'memo', null],
     ['메모 mod+Enter', key({ mod: true }), 'memo', 'submit'],
     ['할 일 조합 중 Enter', key({ composing: true }), 'todo', null],
     ['메모 조합 중 mod+Enter', key({ composing: true, mod: true }), 'memo', null],
-    ['mod+/', key({ key: '/', code: 'Slash', mod: true }), 'todo', 'toggle'],
-    // 한글 자판에서는 key가 다를 수 있고, 마지막 글자는 거의 항상 조합 중이다.
-    ['조합 중 mod+/', key({ key: 'Process', code: 'Slash', mod: true, composing: true }), 'memo', 'toggle'],
-    ['그냥 /', key({ key: '/', code: 'Slash' }), 'todo', null],
-    ['다른 글자', key({ key: 'a', code: 'KeyA' }), 'todo', null],
+    // 모드 전환은 useShortcuts가 맡는다. 여기서도 처리하면 두 번 바뀌어 제자리로 돌아온다.
+    ['mod+/', key({ key: '/', mod: true }), 'todo', null],
+    ['다른 글자', key({ key: 'a' }), 'todo', null],
   ] as const)('%s', (_name, event, mode, expected) => {
     expect(keyAction(event, mode)).toBe(expected);
   });

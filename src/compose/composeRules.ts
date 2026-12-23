@@ -39,15 +39,13 @@ export function dropMissingCategory(s: UiState, existingIds: string[]): UiState 
 
 export interface KeyInput {
   key: string;
-  code: string;
   mod: boolean;
   shift: boolean;
   composing: boolean;
 }
 
-export function keyAction(e: KeyInput, mode: Kind): 'submit' | 'toggle' | null {
-  // 자판 배열이나 한글 조합과 상관없이 같은 자리의 키로 판단한다.
-  if (e.mod && e.code === 'Slash') return 'toggle';
+/** 입력칸에서 이 키가 저장인지 정한다. 모드 전환 같은 단축키는 desktop/shortcuts가 맡는다. */
+export function keyAction(e: KeyInput, mode: Kind): 'submit' | null {
   if (e.key !== 'Enter' || e.composing) return null;
   if (e.mod) return 'submit';
   return mode === 'todo' && !e.shift ? 'submit' : null;
