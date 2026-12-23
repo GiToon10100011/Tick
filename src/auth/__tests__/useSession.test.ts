@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
+import { useUi } from '@/compose/uiStore';
 import { connectSync, useData } from '@/data/dataStore';
 
 import { useAuth } from '../authStore';
@@ -77,6 +78,19 @@ test('로그인이 풀렸다가 같은 계정으로 들어오면 목록을 남�
 
   expect(useData.getState().userId).toBe('u1');
   expect(await AsyncStorage.getItem('tick:data:u1')).toBe(list);
+});
+
+test('같은 계정으로 다시 들어오면 쓰던 글을 남기고, 다른 계정이면 지운다', async () => {
+  await AsyncStorage.setItem('tick:lastUserId', 'u1');
+  await start();
+  useUi.getState().setDraft('비밀 메모');
+  await setAuth({ needsLogin: true });
+
+  await setAuth({ needsLogin: false });
+  expect(useUi.getState().draft).toBe('비밀 메모');
+
+  await setAuth({ userId: 'u2' });
+  expect(useUi.getState().draft).toBe('');
 });
 
 test('나중에 로그인해 목록을 여는 동안에도 준비된 상태를 유지한다', async () => {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useUi } from '@/compose/uiStore';
 import { useData } from '@/data/dataStore';
 
 import { useAuth } from './authStore';
@@ -32,7 +33,10 @@ export function useSession() {
     // 로그인이 풀린 채 다른 계정으로 들어오면 로그아웃을 거치지 않으므로 여기서 앞 계정을 정리한다.
     const left = lastUserId.current;
     lastUserId.current = userId;
-    if (left !== null && left !== userId) void useData.getState().forget(left);
+    if (left !== null && left !== userId) {
+      useUi.getState().leaveAccount();
+      void useData.getState().forget(left);
+    }
     useData
       .getState()
       .open(userId)

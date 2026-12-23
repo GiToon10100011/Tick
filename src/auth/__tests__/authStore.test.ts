@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { useUi } from '@/compose/uiStore';
 import { useData } from '@/data/dataStore';
 import type { Op } from '@/data/types';
 import { confirm } from '@/ui/confirm';
@@ -247,6 +248,18 @@ describe('로그아웃 버튼', () => {
 
     await requestSignOut();
     expect(await AsyncStorage.getItem('tick:data:u1')).toBeNull();
+  });
+
+  test('로그아웃하면 쓰던 글도 지우고, 실패하면 남긴다', async () => {
+    await signIn();
+    useUi.getState().setDraft('비밀 메모');
+
+    mockAuth.signOut.mockRejectedValueOnce(new Error('인터넷 연결을 확인해 주세요'));
+    await expect(requestSignOut()).rejects.toThrow('인터넷 연결을 확인해 주세요');
+    expect(useUi.getState().draft).toBe('비밀 메모');
+
+    await requestSignOut();
+    expect(useUi.getState().draft).toBe('');
   });
 
   test('보내지 못한 변경이 있으면 몇 개인지 알리고, 취소하면 로그아웃하지 않는다', async () => {

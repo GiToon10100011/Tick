@@ -1,3 +1,4 @@
+import { useUi } from '@/compose/uiStore';
 import { useData } from '@/data/dataStore';
 import { confirm } from '@/ui/confirm';
 
@@ -16,5 +17,8 @@ export async function requestSignOut(): Promise<void> {
   }
   const { userId, signOut } = useAuth.getState();
   await signOut();
-  if (userId) await useData.getState().forget(userId);
+  if (userId) {
+    useUi.getState().leaveAccount();
+    await useData.getState().forget(userId);
+  }
 }

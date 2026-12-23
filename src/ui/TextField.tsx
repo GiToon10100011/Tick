@@ -54,7 +54,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.control,
     borderWidth: 1,
     minHeight: space[48],
-    // 웹의 기본 외곽선 대신 테두리 색으로 포커스를 보여 준다.
+    // 웹의 기본 외곽선 대신 테두리 색으로 포커스를 보여 준다. 기본값인 auto는 두께가 0이어도 그려진다.
+    outlineStyle: 'solid',
     outlineWidth: 0,
     paddingHorizontal: space[12],
   },

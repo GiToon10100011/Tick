@@ -4,13 +4,20 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { radius } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { Crossfade } from './Crossfade';
 import { useFocusRing } from './useFocusRing';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
 
-type Props = { icon: IconName; label: string; onPress: () => void; filled?: boolean };
+type Props = {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  filled?: boolean;
+  disabled?: boolean;
+};
 
-export function IconButton({ icon, label, onPress, filled = false }: Props) {
+export function IconButton({ icon, label, onPress, filled = false, disabled = false }: Props) {
   const { colors } = useTheme();
   const { ring, focusProps } = useFocusRing();
 
@@ -18,6 +25,7 @@ export function IconButton({ icon, label, onPress, filled = false }: Props) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      disabled={disabled}
       onPress={onPress}
       {...focusProps}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
@@ -25,10 +33,13 @@ export function IconButton({ icon, label, onPress, filled = false }: Props) {
         filled && { backgroundColor: colors.action },
         !filled && (hovered || pressed) && { backgroundColor: colors.hover },
         filled && pressed && styles.pressed,
+        disabled && styles.disabled,
         ring,
       ]}
     >
-      <Feather name={icon} size={filled ? 24 : 20} color={filled ? colors.onAction : colors.body} />
+      <Crossfade id={icon}>
+        <Feather name={icon} size={filled ? 24 : 20} color={filled ? colors.onAction : colors.body} />
+      </Crossfade>
     </Pressable>
   );
 }
@@ -42,4 +53,5 @@ const styles = StyleSheet.create({
     width: 44,
   },
   pressed: { opacity: 0.85 },
+  disabled: { opacity: 0.45 },
 });

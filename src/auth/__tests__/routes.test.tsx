@@ -1,10 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import Login from '@/app/(auth)/login';
 import Signup from '@/app/(auth)/signup';
 import RootLayout from '@/app/_layout';
+import Compose from '@/app/compose';
 import Home from '@/app/index';
+import { useUi } from '@/compose/uiStore';
 import { useData } from '@/data/dataStore';
 
 import { useAuth } from '../authStore';
@@ -35,14 +37,15 @@ beforeEach(async () => {
   mockAuth.signIn.mockResolvedValue(u1);
   mockAuth.signOut.mockResolvedValue(undefined);
   useData.getState().close();
+  useUi.setState(useUi.getInitialState(), true);
   await AsyncStorage.clear();
   useAuth.setState(useAuth.getInitialState(), true);
 });
 
-const openApp = () =>
+const openApp = (initialUrl = '/') =>
   renderRouter(
-    { _layout: RootLayout, index: Home, '(auth)/login': Login, '(auth)/signup': Signup },
-    { initialUrl: '/' },
+    { _layout: RootLayout, index: Home, compose: Compose, '(auth)/login': Login, '(auth)/signup': Signup },
+    { initialUrl },
   );
 async function rememberLastUser() {
   await AsyncStorage.setItem('tick:lastUserId', u1.userId);
@@ -107,6 +110,71 @@ test('로그아웃하면 로그인 화면으로 간다', async () => {
   await fireEvent.press(await screen.findByRole('button', { name: '로그아웃' }));
 
   expect(await screen.findByRole('header', { name: 'Tick에 로그인' })).toBeOnTheScreen();
+});
+
+test('홈에서 쓴 할 일이 목록에 나타난다', async () => {
+  await rememberLastUser();
+  await openApp();
+
+  await fireEvent.changeText(await screen.findByLabelText('할 일 추가…'), '우유 사기');
+  await fireEvent.press(screen.getByRole('button', { name: '추가' }));
+
+  expect(await screen.findByText('우유 사기')).toBeOnTheScreen();
+  expect(screen.getByLabelText('할 일 추가…').props.value).toBe('');
+});
+
+describe('tick://compose 링크', () => {
+  test('메모 링크로 열면 홈에서 메모를 바로 쓸 수 있다', async () => {
+    await rememberLastUser();
+
+    const app = await openApp('/compose?mode=memo');
+
+    expect(await screen.findByLabelText('메모 남기기…')).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/');
+    expect(useUi.getState()).toMatchObject({ mode: 'memo', focusToken: 1 });
+  });
+
+  test('모르는 종류의 링크면 마지막 모드로 연다', async () => {
+    await rememberLastUser();
+    useUi.setState({ mode: 'memo' });
+
+    await openApp('/compose?mode=photo');
+
+    expect(await screen.findByLabelText('메모 남기기…')).toBeOnTheScreen();
+    expect(useUi.getState()).toMatchObject({ mode: 'memo', focusToken: 1 });
+  });
+
+  test('로그인하기 전이면 모드만 바꾸고 로그인 화면을 연다', async () => {
+    await openApp('/compose?mode=memo');
+
+    expect(await screen.findByRole('header', { name: 'Tick에 로그인' })).toBeOnTheScreen();
+    expect(useUi.getState()).toMatchObject({ mode: 'memo', focusToken: 0 });
+  });
+
+  test('저장된 모드를 읽는 중에 열어도 링크의 모드가 이긴다', async () => {
+    await rememberLastUser();
+    const saved = { mode: 'todo', draft: '쓰던 글', filter: 'all', view: null };
+    await AsyncStorage.setItem('tick:ui', JSON.stringify({ state: saved, version: 0 }));
+    const real = jest.mocked(AsyncStorage.getItem).getMockImplementation()!;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    jest.mocked(AsyncStorage.getItem).mockImplementation((key, ...rest) => {
+      const value = real(key, ...rest);
+      return key === 'tick:ui' ? held.then(() => value) : value;
+    });
+    try {
+      const restored = useUi.persist.rehydrate();
+      await openApp('/compose?mode=memo');
+      await act(async () => {
+        release();
+        await restored;
+      });
+
+      expect((await screen.findByLabelText('메모 남기기…')).props.value).toBe('쓰던 글');
+    } finally {
+      jest.mocked(AsyncStorage.getItem).mockImplementation(real);
+    }
+  });
 });
 
 test('저장된 목록을 읽지 못하면 다시 시도할 수 있다', async () => {
