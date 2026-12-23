@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -19,6 +20,10 @@ type Props = {
   /** 방금 추가한 항목. 목록에 나타나면 그 자리로 한 번 스크롤한다. */
   addedId: string | null;
 };
+
+function open(item: Item) {
+  router.navigate(`/item/${item.id}`);
+}
 
 export function ItemList({ header, footer, addedId }: Props) {
   const insets = useSafeAreaInsets();
@@ -65,6 +70,7 @@ export function ItemList({ header, footer, addedId }: Props) {
           item={item}
           categoryName={item.category_id === null ? undefined : names.get(item.category_id)}
           onArchive={archiveWithUndo}
+          onOpen={open}
         />
       )}
       ListHeaderComponent={<View style={[styles.header, { paddingTop: insets.top + space[24] }]}>{header}</View>}

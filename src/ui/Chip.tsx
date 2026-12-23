@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Platform, Pressable, StyleSheet } from 'react-native';
 
 import { radius, space } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -16,7 +16,9 @@ export function Chip({ label, selected, onPress }: Props) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      aria-selected={selected}
+      // 웹의 버튼은 선택을 aria-pressed로 알린다.
+      {...(Platform.OS === 'web' ? { 'aria-pressed': selected } : null)}
       hitSlop={space[4]}
       onPress={onPress}
       {...focusProps}

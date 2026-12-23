@@ -33,6 +33,7 @@ export function TextField({ label, onFocus, onBlur, ...rest }: Props) {
         }}
         style={[
           styles.input,
+          rest.multiline && styles.multiline,
           {
             backgroundColor: colors.surface,
             borderColor: focused ? colors.focus : colors.hairline,
@@ -59,4 +60,5 @@ const styles = StyleSheet.create({
     outlineWidth: 0,
     paddingHorizontal: space[12],
   },
+  multiline: { minHeight: 144, paddingVertical: space[12] },
 });

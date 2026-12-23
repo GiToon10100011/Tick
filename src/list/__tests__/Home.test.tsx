@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { FlatList } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -36,7 +36,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-const open = () => render(<Home />, { wrapper: GestureHandlerRootView });
+const open = () => renderRouter({ index: Home }, { wrapper: GestureHandlerRootView });
 
 test('완료한 할 일은 사라지고 실행 취소하면 돌아온다', async () => {
   add('여권 사진 찾기');

@@ -18,6 +18,7 @@ test('라이트 색은 design.md와 같다', () => {
     bg: '#fafbfc', surface: '#f2f6fa', hairline: '#e5e8ec', hover: '#efefef',
     title: '#292c3d', body: '#3e4150', secondary: '#686a76', placeholder: '#7d7e7e',
     action: '#67beff', onAction: '#ffffff', focus: '#4288ff',
+    scrim: 'rgba(41, 44, 61, 0.32)',
   });
 });
 
@@ -26,6 +27,7 @@ test('다크 색은 Obsidian/Midnight에서 파생한다', () => {
     bg: '#171719', surface: '#1e1e20', hairline: '#2c2d31', hover: '#26272b',
     title: '#fafbfc', body: '#e5e8ec', secondary: '#a3a5ae', placeholder: '#8b8d96',
     action: '#67beff', onAction: '#ffffff', focus: '#4288ff',
+    scrim: 'rgba(0, 0, 0, 0.56)',
   });
 });
 

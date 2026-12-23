@@ -14,6 +14,8 @@ export type Palette = {
   action: string;
   onAction: string;
   focus: string;
+  /** 카드 뒤에서 화면을 어둡게 덮는 색. */
+  scrim: string;
 };
 
 export const light: Palette = {
@@ -28,6 +30,7 @@ export const light: Palette = {
   action: '#67beff',
   onAction: '#ffffff',
   focus: '#4288ff',
+  scrim: 'rgba(41, 44, 61, 0.32)',
 };
 
 export const dark: Palette = {
@@ -42,6 +45,7 @@ export const dark: Palette = {
   action: '#67beff',
   onAction: '#ffffff',
   focus: '#4288ff',
+  scrim: 'rgba(0, 0, 0, 0.56)',
 };
 
 export const space = {

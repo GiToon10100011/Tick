@@ -2,8 +2,8 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useSyncExternalStore } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { type ComponentProps, useEffect, useSyncExternalStore } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useAuth } from '@/auth/authStore';
@@ -20,6 +20,16 @@ import { syncWidgets } from '@/widgets/syncWidgets';
 SplashScreen.preventAutoHideAsync();
 connect();
 syncWidgets();
+
+/** 편집은 웹에서 뒤에 목록이 보이는 카드로, iPhone에서 시트로 연다. */
+const editOptions: ComponentProps<typeof Stack.Screen>['options'] =
+  Platform.OS === 'web'
+    ? {
+        animation: 'none',
+        contentStyle: { backgroundColor: 'transparent' },
+        presentation: 'transparentModal',
+      }
+    : { presentation: 'modal' };
 
 export default function RootLayout() {
   const { colors } = useTheme();
@@ -54,6 +64,8 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
           <Stack.Protected guard={signedIn}>
             <Stack.Screen name="index" />
+            <Stack.Screen name="item/[id]" options={editOptions} />
+            <Stack.Screen name="archive" />
           </Stack.Protected>
           <Stack.Protected guard={!signedIn || needsLogin}>
             <Stack.Screen name="(auth)/login" />
