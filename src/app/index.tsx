@@ -2,50 +2,67 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LoginNotice } from '@/auth/LoginNotice';
+import { requestSignOut } from '@/auth/requestSignOut';
+import { useData } from '@/data/dataStore';
 import { space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
-import { Chip } from '@/ui/Chip';
-import { IconButton } from '@/ui/IconButton';
-import { KeyHint } from '@/ui/KeyHint';
+import { TextField } from '@/ui/TextField';
 
-/** 임시 견본. Task 6에서 홈으로 바뀐다. */
-export default function Sample() {
+/** 임시 목록. 로그인과 동기화를 확인하는 데 쓰고 Task 9에서 홈으로 바뀐다. */
+export default function Home() {
   const insets = useSafeAreaInsets();
-  const [chip, setChip] = useState('전체');
+  const items = useData((s) => s.view.items);
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  function add() {
+    if (!text.trim()) return;
+    useData.getState().addItem({ text: text.trim(), kind: 'todo', category_id: null });
+    setText('');
+  }
+
+  async function signOut() {
+    setError(null);
+    try {
+      await requestSignOut();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   return (
-    <ScrollView contentContainerStyle={[styles.page, { paddingTop: insets.top + space[24] }]}>
-      <AppText role="headingLg">서울 올라갔을 때</AppText>
-      <AppText role="heading">전체</AppText>
-      <AppText role="headingSm">여권 사진 찾기</AppText>
-      <AppText role="subheading">을지로 카페 이름 적어 두기</AppText>
-      <AppText role="body">할 일과 메모를 한곳에 모아 봅니다.</AppText>
-      <AppText role="ui">할 일 추가</AppText>
-      <AppText role="caption">4월 7일</AppText>
-      <View style={styles.row}>
-        {['전체', '서울 올라갔을 때'].map((c) => (
-          <Chip key={c} label={c} selected={c === chip} onPress={() => setChip(c)} />
-        ))}
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={[styles.page, { paddingTop: insets.top + space[24] }]}
+    >
+      <AppText role="heading" accessibilityRole="header">
+        전체
+      </AppText>
+      <LoginNotice />
+      <TextField label="새 할 일" value={text} onChangeText={setText} onSubmitEditing={add} />
+      <Button variant="primary" label="추가" onPress={add} />
+      <View style={styles.list}>
+        {items
+          .filter((item) => !item.is_archived)
+          .map((item) => (
+            <AppText key={item.id} role="body">
+              {item.text}
+            </AppText>
+          ))}
       </View>
-      <View style={styles.row}>
-        <IconButton icon="search" label="카테고리 이동" onPress={() => {}} />
-        <IconButton icon="more-horizontal" label="더 보기" onPress={() => {}} />
-        <IconButton icon="arrow-up" label="추가" onPress={() => {}} filled />
-      </View>
-      <View style={styles.row}>
-        <Button label="로그인" variant="primary" onPress={() => {}} />
-        <Button label="가입" variant="ghost" onPress={() => {}} />
-        <Button label="비활성" variant="primary" onPress={() => {}} disabled />
-      </View>
-      <View style={styles.row}>
-        <KeyHint keys="⌘ /" />
-        <KeyHint keys="Ctrl K" />
-      </View>
+      {error !== null && (
+        <AppText role="ui" color="title" accessibilityRole="alert">
+          {error}
+        </AppText>
+      )}
+      <Button variant="ghost" label="로그아웃" onPress={() => void signOut()} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   page: { gap: space[16], padding: space[24] },
-  row: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
+  list: { gap: space[12] },
 });
