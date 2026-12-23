@@ -65,7 +65,14 @@ export default function RootLayout() {
           <Button variant="primary" label="다시 시도" onPress={session.retry} />
         </View>
       ) : (
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.bg },
+            // iPhone에서는 위의 StatusBar가 아니라 열린 화면이 글자색을 정한다.
+            statusBarStyle: scheme === 'dark' ? 'light' : 'dark',
+          }}
+        >
           <Stack.Protected guard={signedIn}>
             <Stack.Screen name="index" />
             <Stack.Screen name="item/[id]" options={editOptions} />

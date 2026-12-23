@@ -75,6 +75,20 @@ test('로그인한 적이 없으면 로그인 화면이 열리고, 로그인하�
   expect(mockAuth.signIn).toHaveBeenCalledWith('a@example.com', 'password1');
 });
 
+test('고른 테마에 맞춰 열려 있는 화면의 상태 표시줄 글자색을 바꾼다', async () => {
+  // 화면마다 정해 주지 않으면 iPhone은 앱에서 고른 테마 대신 시스템 테마로 글자색을 정한다.
+  const styles = () => screen.container.queryAll((node) => node.type === 'RNSScreen').map((node) => node.props.statusBarStyle);
+  await rememberLastUser();
+  await openApp();
+  await screen.findByRole('header', { name: '전체' });
+
+  await act(async () => useUi.getState().setTheme('dark'));
+  expect(new Set(styles())).toEqual(new Set(['light']));
+
+  await act(async () => useUi.getState().setTheme('light'));
+  expect(new Set(styles())).toEqual(new Set(['dark']));
+});
+
 test('로그인 화면과 가입 화면을 오간다', async () => {
   await openApp();
 
