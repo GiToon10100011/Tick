@@ -6,6 +6,7 @@ import Signup from '@/app/(auth)/signup';
 import RootLayout from '@/app/_layout';
 import Compose from '@/app/compose';
 import Home from '@/app/index';
+import Settings from '@/app/settings';
 import { useUi } from '@/compose/uiStore';
 import { useData } from '@/data/dataStore';
 
@@ -44,7 +45,14 @@ beforeEach(async () => {
 
 const openApp = (initialUrl = '/') =>
   renderRouter(
-    { _layout: RootLayout, index: Home, compose: Compose, '(auth)/login': Login, '(auth)/signup': Signup },
+    {
+      _layout: RootLayout,
+      index: Home,
+      compose: Compose,
+      settings: Settings,
+      '(auth)/login': Login,
+      '(auth)/signup': Signup,
+    },
     { initialUrl },
   );
 async function rememberLastUser() {
@@ -107,6 +115,8 @@ test('로그아웃하면 로그인 화면으로 간다', async () => {
   mockAuth.check.mockResolvedValue({ reachable: true, user: u1 });
   await openApp();
 
+  await fireEvent.press(await screen.findByRole('button', { name: '더 보기' }));
+  await fireEvent.press(screen.getByRole('button', { name: '설정' }));
   await fireEvent.press(await screen.findByRole('button', { name: '로그아웃' }));
 
   expect(await screen.findByRole('header', { name: 'Tick에 로그인' })).toBeOnTheScreen();

@@ -145,6 +145,7 @@ test('최근에 보관한 것부터 보관한 날짜와 함께 보여 준다', a
 test('홈에서 아카이브로 갔다가 뒤로 돌아온다', async () => {
   await open('/');
 
+  await press('더 보기');
   await press('아카이브');
   expect(pathname()).toBe('/archive');
   expect(screen.getByText('완료한 할 일과 보관한 메모가 여기에 모여요')).toBeOnTheScreen();

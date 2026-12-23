@@ -10,6 +10,7 @@ import { useAuth } from '@/auth/authStore';
 import { useSession } from '@/auth/useSession';
 import { useUi } from '@/compose/uiStore';
 import { connect } from '@/data/connect';
+import { applyTheme } from '@/theme/applyTheme';
 import { fonts } from '@/theme/fonts';
 import { space } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -32,7 +33,8 @@ const editOptions: ComponentProps<typeof Stack.Screen>['options'] =
     : { presentation: 'modal' };
 
 export default function RootLayout() {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const theme = useUi((s) => s.theme);
   const [loaded, error] = useFonts(fonts);
   const session = useSession();
   const signedIn = useAuth((s) => s.userId !== null);
@@ -50,11 +52,13 @@ export default function RootLayout() {
     if (ready) SplashScreen.hide();
   }, [ready]);
 
+  useEffect(() => applyTheme(theme), [theme]);
+
   if (!ready) return null;
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <StatusBar style="auto" />
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       {session.failed ? (
         <View style={[styles.failed, { backgroundColor: colors.bg }]}>
           <AppText role="subheading">저장된 내용을 읽지 못했어요</AppText>
@@ -66,6 +70,7 @@ export default function RootLayout() {
             <Stack.Screen name="index" />
             <Stack.Screen name="item/[id]" options={editOptions} />
             <Stack.Screen name="archive" />
+            <Stack.Screen name="settings" />
           </Stack.Protected>
           <Stack.Protected guard={!signedIn || needsLogin}>
             <Stack.Screen name="(auth)/login" />

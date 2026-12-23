@@ -1,14 +1,16 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { FlatList, Platform, StyleSheet, View } from 'react-native';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useUi } from '@/compose/uiStore';
 import { useData } from '@/data/dataStore';
 import { selectArchived } from '@/data/selectors';
 import type { Item } from '@/data/types';
 import { formatDate } from '@/lib/date';
+import { SortMenu } from '@/list/SortMenu';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { AppText } from '@/ui/AppText';
@@ -20,7 +22,9 @@ import { StatusBarCover } from '@/ui/StatusBarCover';
 export default function Archive() {
   const insets = useSafeAreaInsets();
   const data = useData((s) => s.view);
-  const items = useMemo(() => selectArchived(data, 'dateDesc'), [data]);
+  const sort = useUi((s) => s.sortArchive);
+  const items = useMemo(() => selectArchived(data, sort), [data, sort]);
+  const [sorting, setSorting] = useState(false);
   const asking = useRef(false);
 
   /** 지웠으면 true. 이미 묻고 있으면 또 묻지 않는다. */
@@ -49,9 +53,10 @@ export default function Archive() {
         ListHeaderComponent={
           <View style={[styles.header, { paddingTop: insets.top + space[24] }]}>
             <IconButton icon="arrow-left" label="뒤로" onPress={() => router.dismissTo('/')} />
-            <AppText role="heading" accessibilityRole="header">
+            <AppText role="heading" accessibilityRole="header" style={styles.title}>
               아카이브
             </AppText>
+            <IconButton icon="sliders" label="정렬" onPress={() => setSorting(true)} />
           </View>
         }
         ListEmptyComponent={
@@ -66,6 +71,13 @@ export default function Archive() {
       <View style={[styles.snackbar, { bottom: Math.max(insets.bottom, space[12]) }]}>
         <Snackbar />
       </View>
+      <SortMenu
+        visible={sorting}
+        title="정렬"
+        value={sort}
+        onChange={useUi.getState().setSortArchive}
+        onClose={() => setSorting(false)}
+      />
     </View>
   );
 }
@@ -143,6 +155,7 @@ const styles = StyleSheet.create({
     paddingBottom: space[16],
     paddingHorizontal: space[12],
   },
+  title: { flex: 1 },
   empty: { paddingHorizontal: space[24], paddingVertical: space[24] },
   row: {
     flexDirection: 'row',

@@ -16,7 +16,6 @@ import { ItemRow } from './ItemRow';
 
 type Props = {
   header: ReactNode;
-  footer: ReactNode;
   /** 방금 추가한 항목. 목록에 나타나면 그 자리로 한 번 스크롤한다. */
   addedId: string | null;
 };
@@ -25,17 +24,18 @@ function open(item: Item) {
   router.navigate(`/item/${item.id}`);
 }
 
-export function ItemList({ header, footer, addedId }: Props) {
+export function ItemList({ header, addedId }: Props) {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const data = useData((s) => s.view);
   const view = useUi((s) => s.view);
   const filter = useUi((s) => s.filter);
+  const sort = useUi((s) => s.sortActive);
   const [refreshing, setRefreshing] = useState(false);
   const list = useRef<FlatList<Item>>(null);
   const scrolledTo = useRef<string | null>(null);
 
-  const items = useMemo(() => selectActive(data, { view, filter, sort: 'dateAsc' }), [data, view, filter]);
+  const items = useMemo(() => selectActive(data, { view, filter, sort }), [data, view, filter, sort]);
   // 카테고리 안에서는 모두 같은 이름이므로 전체 보기에서만 붙인다.
   const names = useMemo(
     () => new Map(view === null ? data.categories.map((c) => [c.id, c.name]) : []),
@@ -74,7 +74,6 @@ export function ItemList({ header, footer, addedId }: Props) {
         />
       )}
       ListHeaderComponent={<View style={[styles.header, { paddingTop: insets.top + space[24] }]}>{header}</View>}
-      ListFooterComponent={<View style={styles.footer}>{footer}</View>}
       ListEmptyComponent={<EmptyState filter={filter} />}
       refreshing={refreshing}
       onRefresh={() => void refresh()}
@@ -86,6 +85,7 @@ export function ItemList({ header, footer, addedId }: Props) {
       }}
       keyboardShouldPersistTaps="handled"
       style={styles.list}
+      contentContainerStyle={styles.content}
     />
   );
 }
@@ -93,5 +93,5 @@ export function ItemList({ header, footer, addedId }: Props) {
 const styles = StyleSheet.create({
   list: { flex: 1 },
   header: { gap: space[16], paddingHorizontal: space[24] },
-  footer: { gap: space[16], padding: space[24] },
+  content: { paddingBottom: space[24] },
 });

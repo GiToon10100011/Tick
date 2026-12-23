@@ -35,7 +35,7 @@ const make = (text: string, day: number, rest: Partial<Item> = {}): Item => ({
 });
 
 const list = (addedId: string | null = null) => (
-  <ItemList header={<Text>머리말</Text>} footer={<Text>바닥글</Text>} addedId={addedId} />
+  <ItemList header={<Text>머리말</Text>} addedId={addedId} />
 );
 const setItems = (...items: Item[]) =>
   useData.setState({ view: { items, categories: [seoul] } });
@@ -52,7 +52,6 @@ test('남은 항목을 오래된 순서로 보여 준다', async () => {
   const labels = screen.getAllByRole('checkbox').map((box) => box.props.accessibilityLabel);
   expect(labels).toEqual(['먼저 완료', '나중 완료']);
   expect(screen.getByText('머리말')).toBeOnTheScreen();
-  expect(screen.getByText('바닥글')).toBeOnTheScreen();
 });
 
 test('카테고리 이름은 전체에서만 붙는다', async () => {

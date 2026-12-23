@@ -35,10 +35,14 @@ export function SheetPanel({ title, onClose, children }: PanelProps) {
   );
 }
 
-type Props = PanelProps & { visible: boolean };
+type Props = PanelProps & {
+  visible: boolean;
+  /** 열리는 애니메이션이 끝났을 때. */
+  onShow?: () => void;
+};
 
 /** iPhone은 아래에서 올라오는 시트, 웹은 넓으면 가운데 카드이고 좁으면 아래에 붙은 카드. */
-export function Sheet({ visible, ...panel }: Props) {
+export function Sheet({ visible, onShow, ...panel }: Props) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const wide = useWindowDimensions().width >= WIDE;
@@ -49,6 +53,7 @@ export function Sheet({ visible, ...panel }: Props) {
         visible={visible}
         presentationStyle="pageSheet"
         animationType="slide"
+        onShow={onShow}
         onRequestClose={panel.onClose}
       >
         <SheetPanel {...panel} />
@@ -61,6 +66,7 @@ export function Sheet({ visible, ...panel }: Props) {
       visible={visible}
       transparent
       animationType={reducedMotion ? 'none' : 'fade'}
+      onShow={onShow}
       onRequestClose={panel.onClose}
       aria-label={panel.title}
     >

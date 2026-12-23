@@ -2,6 +2,7 @@ import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
+import { CategorySheet } from '@/categories/CategorySheet';
 import { useData } from '@/data/dataStore';
 import type { Item, Kind } from '@/data/types';
 import { archiveWithUndo } from '@/list/archiveWithUndo';
@@ -20,17 +21,25 @@ const KINDS: { kind: Kind; label: string }[] = [
 ];
 
 /** 사용자가 고친 값만 담는다. 손대지 않은 값은 다른 기기의 변경을 그대로 따라간다. */
-type Draft = { text?: string; kind?: Kind };
+type Draft = { text?: string; kind?: Kind; category_id?: string | null };
 
 export default function EditItem() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const item = useData((s) => s.view.items.find((i) => i.id === id));
   const [existed] = useState(item !== undefined);
-  const [draft, setDraft] = useState<Draft>({});
+  const categories = useData((s) => s.view.categories);
+  const [edits, setDraft] = useState<Draft>({});
+  const [picking, setPicking] = useState(false);
   const [leaving, setLeaving] = useState(false);
+
+  // 고른 카테고리가 그사이 지워졌으면 고르지 않은 것으로 본다.
+  const known = edits.category_id == null || categories.some((c) => c.id === edits.category_id);
+  const draft = known ? edits : { ...edits, category_id: undefined };
 
   const text = draft.text ?? item?.text ?? '';
   const kind = draft.kind ?? item?.kind ?? 'todo';
+  const categoryId = draft.category_id !== undefined ? draft.category_id : (item?.category_id ?? null);
+  const categoryName = categories.find((c) => c.id === categoryId)?.name;
   const blank = text.trim() === '';
   const patch = item === undefined ? {} : changes(item, draft);
   const changed = Object.keys(patch).length > 0;
@@ -99,6 +108,16 @@ export default function EditItem() {
           ))}
         </View>
       </View>
+      <View style={styles.group}>
+        <AppText role="ui">분류</AppText>
+        <View style={styles.chips}>
+          <Chip
+            label={categoryName ?? '미분류'}
+            selected={categoryName !== undefined}
+            onPress={() => setPicking(true)}
+          />
+        </View>
+      </View>
       <View style={styles.actions}>
         {!item.is_archived && (
           <Button
@@ -109,10 +128,17 @@ export default function EditItem() {
         )}
         <Button variant="primary" label="저장" disabled={blank} onPress={save} />
       </View>
+      <CategorySheet
+        visible={picking}
+        allLabel="미분류"
+        selected={categoryId}
+        onSelect={(next) => setDraft((d) => ({ ...d, category_id: next }))}
+        onClose={() => setPicking(false)}
+      />
     </>
   );
 
-  // iOS는 화면 자체가 시트로 열린다(_layout의 presentation). 그 안에 모달을 또 겹치지 않는다.
+  // iOS는 화면 자체가 시트로 열리므로(_layout의 presentation) 내용만 그린다.
   return Platform.OS === 'web' ? (
     <Sheet visible title="편집" onClose={close}>
       {body}
@@ -130,6 +156,9 @@ function changes(item: Item, draft: Draft): Draft {
   const text = draft.text?.trim();
   if (text && text !== item.text) patch.text = text;
   if (draft.kind !== undefined && draft.kind !== item.kind) patch.kind = draft.kind;
+  if (draft.category_id !== undefined && draft.category_id !== item.category_id) {
+    patch.category_id = draft.category_id;
+  }
   return patch;
 }
 

@@ -100,6 +100,24 @@ test('할 일을 메모로 바꿔 저장할 수 있다', async () => {
   expect(saved(id)?.kind).toBe('memo');
 });
 
+test('분류를 바꿔 저장하고 다시 미분류로 되돌릴 수 있다', async () => {
+  const seoul = useData.getState().addCategory('서울');
+  const id = await edit('여권 사진 찾기');
+  // 뒤의 홈 화면에도 같은 이름의 버튼이 있다. 위에 있는 것을 누른다.
+  const pick = (name: string) => fireEvent.press(screen.getAllByRole('button', { name }).at(-1)!);
+
+  await pick('미분류');
+  await pick('서울');
+  await press('저장');
+  expect(updateItem).toHaveBeenCalledWith(id, { category_id: seoul.id });
+
+  await fireEvent.press(screen.getByText('여권 사진 찾기'));
+  await pick('서울');
+  await pick('미분류');
+  await press('저장');
+  expect(updateItem).toHaveBeenLastCalledWith(id, { category_id: null });
+});
+
 test('편집 중 다른 기기에서 삭제되면 화면을 닫고 알린다', async () => {
   const id = await edit('여권 사진 찾기');
   await fireEvent.changeText(field(), '여권 사진 찍기');

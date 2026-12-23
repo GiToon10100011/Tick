@@ -17,11 +17,14 @@ beforeEach(async () => {
 const saved = async () => JSON.parse((await AsyncStorage.getItem('tick:ui')) ?? 'null')?.state;
 
 describe('useUi', () => {
-  it('주인, 모드, 글, 필터, 보고 있는 카테고리만 저장한다', async () => {
+  it('주인, 모드, 글, 필터, 보고 있는 카테고리, 정렬, 테마만 저장한다', async () => {
     ui().enterAccount('u1');
     ui().setView('seoul');
     ui().setFilter('memo');
     ui().setDraft('을지로 카페');
+    ui().setSortActive('nameAsc');
+    ui().setSortArchive('dateAsc');
+    ui().setTheme('dark');
     ui().focusComposer();
     await tick();
     expect(await saved()).toEqual({
@@ -30,7 +33,30 @@ describe('useUi', () => {
       draft: '을지로 카페',
       filter: 'memo',
       view: 'seoul',
+      sortActive: 'nameAsc',
+      sortArchive: 'dateAsc',
+      theme: 'dark',
     });
+  });
+
+  it('목록은 오래된 것부터, 아카이브는 최근 것부터, 테마는 시스템을 따르며 시작한다', () => {
+    expect(ui()).toMatchObject({ sortActive: 'dateAsc', sortArchive: 'dateDesc', theme: 'system' });
+  });
+
+  it('다시 열면 고른 정렬과 테마로 돌아온다', async () => {
+    const state = { sortActive: 'dateDesc', sortArchive: 'nameAsc', theme: 'light' };
+    await AsyncStorage.setItem('tick:ui', JSON.stringify({ state, version: 0 }));
+    await useUi.persist.rehydrate();
+    expect(ui()).toMatchObject(state);
+  });
+
+  it('계정을 떠나도 정렬과 테마는 이 기기의 설정으로 남는다', () => {
+    const settings = { sortActive: 'nameAsc', sortArchive: 'dateAsc', theme: 'dark' } as const;
+    ui().setSortActive(settings.sortActive);
+    ui().setSortArchive(settings.sortArchive);
+    ui().setTheme(settings.theme);
+    ui().leaveAccount();
+    expect(ui()).toMatchObject(settings);
   });
 
   it('다시 열면 쓰던 상태로 돌아오고 분류는 보고 있던 카테고리를 따른다', async () => {
@@ -50,13 +76,28 @@ describe('useUi', () => {
 
   it.each([
     ['깨진 JSON', '{"state":'],
-    ['모르는 값', JSON.stringify({ state: { mode: 'note', draft: 3, filter: 'x', view: 7 }, version: 0 })],
+    [
+      '모르는 값',
+      JSON.stringify({
+        state: { mode: 'note', draft: 3, filter: 'x', view: 7, sortActive: 'size', sortArchive: 1, theme: 'sepia' },
+        version: 0,
+      }),
+    ],
     ['빈 상태', JSON.stringify({ version: 0 })],
   ])('저장된 값이 %s이어도 기본값으로 열린다', async (_name, raw) => {
     await AsyncStorage.setItem('tick:ui', raw);
     await useUi.persist.rehydrate();
     expect(useUi.persist.hasHydrated()).toBe(true);
-    expect(ui()).toMatchObject({ mode: 'todo', draft: '', filter: 'all', view: null, composeCategory: null });
+    expect(ui()).toMatchObject({
+      mode: 'todo',
+      draft: '',
+      filter: 'all',
+      view: null,
+      composeCategory: null,
+      sortActive: 'dateAsc',
+      sortArchive: 'dateDesc',
+      theme: 'system',
+    });
   });
 
   it('저장소를 읽지 못해도 열기를 끝낸다', async () => {
@@ -108,7 +149,7 @@ describe('저장본의 주인', () => {
     ui().enterAccount('u2');
     expect(ui()).toMatchObject(cleared);
     await tick();
-    expect(await saved()).toEqual({ owner: 'u2', mode: 'memo', draft: '', filter: 'all', view: null });
+    expect(await saved()).toMatchObject({ owner: 'u2', mode: 'memo', draft: '', filter: 'all', view: null });
   });
 
   it('주인이 적히지 않은 저장본은 버린다', async () => {
@@ -133,7 +174,7 @@ describe('저장본의 주인', () => {
     await reading;
     await tick();
     expect(ui().draft).toBe('비밀 메모');
-    expect(await saved()).toEqual(mine);
+    expect(await saved()).toMatchObject(mine);
   });
 
   it('지우기에 실패한 글도 다음 계정에는 보이지 않는다', async () => {

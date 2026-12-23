@@ -1,19 +1,21 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, type Href } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoginNotice } from '@/auth/LoginNotice';
-import { requestSignOut } from '@/auth/requestSignOut';
+import { CategoryBar } from '@/categories/CategoryBar';
+import { CategorySheet } from '@/categories/CategorySheet';
 import { Composer } from '@/compose/Composer';
 import { useUi } from '@/compose/uiStore';
 import { useData } from '@/data/dataStore';
 import { ItemList } from '@/list/ItemList';
 import { KindFilter } from '@/list/KindFilter';
+import { SortMenu } from '@/list/SortMenu';
 import { space, WIDE } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
+import { OptionRow } from '@/ui/OptionRow';
 import { Snackbar } from '@/ui/Snackbar';
 import { StatusBarCover } from '@/ui/StatusBarCover';
 import { useReturnFocus } from '@/ui/useReturnFocus';
@@ -22,18 +24,28 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const wide = useWindowDimensions().width >= WIDE;
   const root = useReturnFocus();
+  // 쓰는 중인 글도 이 저장소에 있어, 통째로 구독하면 글자마다 화면 전체를 다시 그린다.
   const view = useUi((s) => s.view);
-  const categoryName = useData((s) => s.view.categories.find((c) => c.id === view)?.name);
+  const composeCategory = useUi((s) => s.composeCategory);
+  const sortActive = useUi((s) => s.sortActive);
+  const { setView, setComposeCategory, setSortActive } = useUi.getState();
+  const userId = useData((s) => s.userId);
+  const categories = useData((s) => s.view.categories);
+  const categoryName = categories.find((c) => c.id === view)?.name;
   const [addedId, setAddedId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<'view' | 'compose' | 'menu' | null>(null);
+  const close = () => setSheet(null);
 
-  async function signOut() {
-    setError(null);
-    try {
-      await requestSignOut();
-    } catch (e) {
-      setError((e as Error).message);
-    }
+  // 보고 있던 카테고리가 다른 기기에서 지워지면 전체로 돌아간다.
+  useEffect(() => {
+    // 저장된 목록을 읽기 전에는 카테고리가 없는 것처럼 보이므로 기다린다.
+    if (userId === null) return;
+    useUi.getState().dropMissingCategory(categories.map((c) => c.id));
+  }, [userId, categories]);
+
+  function go(href: Href) {
+    close();
+    router.navigate(href);
   }
 
   return (
@@ -56,30 +68,47 @@ export default function Home() {
                 >
                   {categoryName ?? '전체'}
                 </AppText>
-                <IconButton icon="archive" label="아카이브" onPress={() => router.navigate('/archive')} />
+                <View style={styles.tools}>
+                  <IconButton icon="search" label="카테고리 찾기" onPress={() => setSheet('view')} />
+                  <IconButton icon="more-horizontal" label="더 보기" onPress={() => setSheet('menu')} />
+                </View>
               </View>
               <LoginNotice />
+              <CategoryBar onAdd={() => setSheet('view')} />
               <KindFilter />
-            </>
-          }
-          // 로그아웃은 Task 11에서 설정 화면으로 옮긴다.
-          footer={
-            <>
-              {error !== null && (
-                <AppText role="ui" color="title" accessibilityRole="alert">
-                  {error}
-                </AppText>
-              )}
-              <Button variant="ghost" label="로그아웃" onPress={() => void signOut()} />
             </>
           }
         />
         <StatusBarCover />
         <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, space[12]) }]}>
           <Snackbar />
-          <Composer onAdd={(item) => setAddedId(item.id)} />
+          <Composer onAdd={(item) => setAddedId(item.id)} onPickCategory={() => setSheet('compose')} />
         </View>
       </KeyboardAvoidingView>
+      <CategorySheet
+        visible={sheet === 'view'}
+        allLabel="전체"
+        selected={view}
+        onSelect={setView}
+        onClose={close}
+      />
+      <CategorySheet
+        visible={sheet === 'compose'}
+        allLabel="미분류"
+        selected={composeCategory}
+        onSelect={setComposeCategory}
+        onClose={close}
+      />
+      <SortMenu
+        visible={sheet === 'menu'}
+        title="더 보기"
+        value={sortActive}
+        onChange={setSortActive}
+        onClose={close}
+      >
+        <OptionRow icon="archive" label="아카이브" onPress={() => go('/archive')} />
+        <OptionRow icon="settings" label="설정" onPress={() => go('/settings')} />
+      </SortMenu>
     </View>
   );
 }
@@ -94,5 +123,6 @@ const styles = StyleSheet.create({
     marginRight: -space[12],
   },
   name: { flexShrink: 1 },
+  tools: { flexDirection: 'row' },
   composer: { paddingHorizontal: space[12], paddingTop: space[8] },
 });
