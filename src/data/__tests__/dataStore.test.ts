@@ -121,6 +121,44 @@ describe('쓰기', () => {
     expect(data().ops).toMatchObject([{ table: 'todos', id: 'a', type: 'delete' }]);
   });
 
+  test('지운 항목을 되살리면 그대로 돌아온다', () => {
+    const done = item('a', { is_archived: true, done_at: '2026-04-02T00:00:00.000Z' });
+    side.setBase(snapshot(done, item('b')));
+
+    data().deleteItem('a');
+    data().undeleteItem(done);
+
+    expect(data().view.items.find((i) => i.id === 'a')).toEqual(done);
+    expect(data().ops).toMatchObject([
+      { table: 'todos', id: 'a', type: 'delete' },
+      { table: 'todos', id: 'a', type: 'insert', row: done },
+    ]);
+  });
+
+  test('두 번 되살려도 하나만 남는다', () => {
+    side.setBase(snapshot(item('a')));
+    data().deleteItem('a');
+    data().undeleteItem(item('a'));
+    data().undeleteItem(item('a'));
+    expect(texts()).toEqual(['a']);
+  });
+
+  test('카테고리가 사라졌으면 미분류로 되살린다', () => {
+    const { id } = data().addCategory('장보기');
+    const added = data().addItem({ text: '우유', kind: 'todo', category_id: id })!;
+    data().deleteItem(added.id);
+    data().deleteCategory(id);
+
+    data().undeleteItem(added);
+    expect(data().view.items).toEqual([{ ...added, category_id: null }]);
+  });
+
+  test('다른 계정의 항목은 되살리지 않는다', () => {
+    data().undeleteItem(item('a', { user_id: 'other' }));
+    expect(data().ops).toEqual([]);
+    expect(data().view.items).toEqual([]);
+  });
+
   test('카테고리는 맨 뒤에 추가되고, 지우면 안의 항목은 남는다', () => {
     const first = data().addCategory(' 서울 올라갔을 때 ');
     const second = data().addCategory('장보기');

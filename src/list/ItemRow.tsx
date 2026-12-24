@@ -1,6 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Platform, Pressable, type PressableProps, StyleSheet, View } from 'react-native';
+import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -13,7 +14,9 @@ import { formatDate } from '@/lib/date';
 import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { AppText } from '@/ui/AppText';
+import { IconButton } from '@/ui/IconButton';
 import { useFocusRing } from '@/ui/useFocusRing';
+import { useReveal } from '@/ui/useReveal';
 
 const FADE_MS = 200;
 const ICON = 20;
@@ -24,12 +27,15 @@ type Props = {
   /** 여러 카테고리가 섞여 보일 때만 넘긴다. */
   categoryName?: string;
   onArchive: (item: Item) => void;
+  onDelete: (item: Item) => void;
   onOpen: (item: Item) => void;
 };
 
-export function ItemRow({ item, categoryName, onArchive, onOpen }: Props) {
+export function ItemRow({ item, categoryName, onArchive, onDelete, onOpen }: Props) {
   const { colors } = useTheme();
   const { ring, focusProps } = useFocusRing();
+  const { revealed, revealProps } = useReveal();
+  const archiving = useRef<ReturnType<typeof setTimeout>>(undefined);
   const reduceMotion = useReducedMotion();
   const [done, setDone] = useState(false);
   const opacity = useSharedValue(1);
@@ -44,17 +50,26 @@ export function ItemRow({ item, categoryName, onArchive, onOpen }: Props) {
     }
     opacity.set(withTiming(0, { duration: FADE_MS }));
     // 사라지는 동안 화면을 떠나도 완료는 저장되어야 하므로 타이머를 취소하지 않는다.
-    setTimeout(() => onArchive(item), FADE_MS);
+    archiving.current = setTimeout(() => onArchive(item), FADE_MS);
   }
 
-  return (
-    <Animated.View style={[styles.row, fade]}>
+  function remove() {
+    clearTimeout(archiving.current);
+    onDelete(item);
+  }
+
+  const row = (
+    <Animated.View {...revealProps} style={[styles.row, fade]}>
       {item.kind === 'todo' && (
         <Checkbox label={`${item.text} 완료`} checked={done} onPress={complete} />
       )}
       <Pressable
         role="button"
         onPress={() => onOpen(item)}
+        accessibilityActions={[{ name: 'delete', label: '삭제' }]}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === 'delete') remove();
+        }}
         {...focusProps}
         style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
           styles.open,
@@ -83,12 +98,42 @@ export function ItemRow({ item, categoryName, onArchive, onOpen }: Props) {
           </AppText>
           {categoryName !== undefined && <AppText role="caption">{categoryName}</AppText>}
         </View>
-        <AppText role="caption" style={styles.date}>
+        <AppText role="caption" style={[styles.date, revealed && styles.hidden]}>
           {formatDate(item.created_at)}
         </AppText>
       </Pressable>
+      {Platform.OS === 'web' && (
+        // 숨어 있을 때도 Tab으로 닿아야 하므로 지우지 않고 투명하게 둔다.
+        <View
+          pointerEvents={revealed ? 'auto' : 'none'}
+          style={[styles.remove, !revealed && styles.hidden]}
+        >
+          <IconButton icon="trash-2" label={`${item.text} 삭제`} onPress={remove} />
+        </View>
+      )}
       <View style={[styles.rule, { backgroundColor: colors.hairline }]} />
     </Animated.View>
+  );
+
+  if (Platform.OS === 'web') return row;
+  return (
+    <ReanimatedSwipeable
+      testID="item-swipe"
+      friction={1.5}
+      overshootRight={false}
+      childrenContainerStyle={{ backgroundColor: colors.bg }}
+      renderRightActions={() => (
+        // 화면을 읽어 주는 기능에는 본문 버튼의 '삭제' 동작이 있다.
+        <View aria-hidden style={[styles.action, { backgroundColor: colors.surface }]}>
+          <AppText role="ui" color="title">
+            삭제
+          </AppText>
+        </View>
+      )}
+      onSwipeableOpen={remove}
+    >
+      {row}
+    </ReanimatedSwipeable>
   );
 }
 
@@ -160,6 +205,14 @@ const styles = StyleSheet.create({
   openTodo: { marginLeft: -space[8], paddingLeft: space[8] },
   content: { flex: 1, gap: space[4] },
   date: { lineHeight: type.body.lineHeight },
+  hidden: { opacity: 0 },
+  // 날짜와 같은 자리에 겹쳐, 나타나도 줄이 움직이지 않는다.
+  remove: {
+    position: 'absolute',
+    right: 0,
+    top: space[16] + (type.body.lineHeight - TOUCH) / 2,
+  },
+  action: { alignItems: 'center', justifyContent: 'center', width: 96 },
   rule: {
     bottom: 0,
     height: 1,

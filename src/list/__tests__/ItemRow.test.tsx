@@ -1,4 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import { Platform } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
 import type { Item } from '@/data/types';
 import { ItemRow } from '../ItemRow';
 
@@ -21,6 +25,8 @@ const todo: Item = {
 };
 const memo: Item = { ...todo, id: 'i2', kind: 'memo', text: '을지로 카페 이름' };
 
+// 밀기 제스처는 앱처럼 루트 뷰 안에 있어야 한다.
+const renderRow = (row: ReactElement) => render(row, { wrapper: GestureHandlerRootView });
 const checkbox = () => screen.getByRole('checkbox', { name: '여권 사진 찾기 완료' });
 
 beforeEach(() => {
@@ -30,26 +36,26 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 test('할 일은 본문으로 읽히는 체크박스와 날짜를 보여 준다', async () => {
-  await render(<ItemRow item={todo} onArchive={() => {}} onOpen={() => {}} />);
+  await renderRow(<ItemRow item={todo} onArchive={() => {}} onOpen={() => {}} onDelete={() => {}} />);
   expect(checkbox()).not.toBeChecked();
   expect(screen.getByText('여권 사진 찾기')).toBeOnTheScreen();
   expect(screen.getByText('4월 7일')).toBeOnTheScreen();
 });
 
 test('메모는 체크박스 없이 두 줄까지만 보여 준다', async () => {
-  await render(<ItemRow item={memo} onArchive={() => {}} onOpen={() => {}} />);
+  await renderRow(<ItemRow item={memo} onArchive={() => {}} onOpen={() => {}} onDelete={() => {}} />);
   expect(screen.queryByRole('checkbox')).toBeNull();
   expect(screen.getByText('을지로 카페 이름')).toHaveProp('numberOfLines', 2);
 });
 
 test('카테고리 이름을 받으면 보여 준다', async () => {
-  await render(<ItemRow item={todo} categoryName="서울 올라갔을 때" onArchive={() => {}} onOpen={() => {}} />);
+  await renderRow(<ItemRow item={todo} categoryName="서울 올라갔을 때" onArchive={() => {}} onOpen={() => {}} onDelete={() => {}} />);
   expect(screen.getByText('서울 올라갔을 때')).toBeOnTheScreen();
 });
 
 test('체크하면 200ms 뒤에 한 번만 완료한다', async () => {
   const onArchive = jest.fn();
-  await render(<ItemRow item={todo} onArchive={onArchive} onOpen={() => {}} />);
+  await renderRow(<ItemRow item={todo} onArchive={onArchive} onOpen={() => {}} onDelete={() => {}} />);
 
   await fireEvent.press(checkbox());
   expect(checkbox()).toBeChecked();
@@ -66,7 +72,7 @@ test('체크하면 200ms 뒤에 한 번만 완료한다', async () => {
 test('본문을 누르면 완료하지 않고 연다', async () => {
   const onArchive = jest.fn();
   const onOpen = jest.fn();
-  await render(<ItemRow item={todo} onArchive={onArchive} onOpen={onOpen} />);
+  await renderRow(<ItemRow item={todo} onArchive={onArchive} onOpen={onOpen} onDelete={() => {}} />);
 
   await fireEvent.press(screen.getByText('여권 사진 찾기'));
   await act(() => jest.advanceTimersByTime(1000));
@@ -77,14 +83,14 @@ test('본문을 누르면 완료하지 않고 연다', async () => {
 
 test('체크박스를 누르면 열지 않는다', async () => {
   const onOpen = jest.fn();
-  await render(<ItemRow item={todo} onArchive={() => {}} onOpen={onOpen} />);
+  await renderRow(<ItemRow item={todo} onArchive={() => {}} onOpen={onOpen} onDelete={() => {}} />);
   await fireEvent.press(checkbox());
   expect(onOpen).not.toHaveBeenCalled();
 });
 
 test('사라지는 동안 목록에서 빠져도 체크한 일은 완료한다', async () => {
   const onArchive = jest.fn();
-  const { unmount } = await render(<ItemRow item={todo} onArchive={onArchive} onOpen={() => {}} />);
+  const { unmount } = await renderRow(<ItemRow item={todo} onArchive={onArchive} onOpen={() => {}} onDelete={() => {}} />);
   await fireEvent.press(checkbox());
   await unmount();
   jest.advanceTimersByTime(200);
@@ -94,9 +100,65 @@ test('사라지는 동안 목록에서 빠져도 체크한 일은 완료한다',
 test('동작 줄이기를 켰으면 기다리지 않고 완료한다', async () => {
   mockReducedMotion.mockReturnValue(true);
   const onArchive = jest.fn();
-  await render(<ItemRow item={todo} onArchive={onArchive} onOpen={() => {}} />);
+  await renderRow(<ItemRow item={todo} onArchive={onArchive} onOpen={() => {}} onDelete={() => {}} />);
   await fireEvent.press(checkbox());
   expect(onArchive).toHaveBeenCalledTimes(1);
   jest.advanceTimersByTime(1000);
   expect(onArchive).toHaveBeenCalledTimes(1);
+});
+
+const deleteByVoiceOver = () =>
+  fireEvent(screen.getByRole('button', { name: /여권 사진 찾기/ }), 'accessibilityAction', {
+    nativeEvent: { actionName: 'delete' },
+  });
+
+test('왼쪽으로 끝까지 밀면 지운다', async () => {
+  const onDelete = jest.fn();
+  await renderRow(<ItemRow item={todo} onArchive={() => {}} onOpen={() => {}} onDelete={onDelete} />);
+  await fireEvent(screen.getByTestId('item-swipe'), 'swipeableOpen', 'left');
+  expect(onDelete).toHaveBeenCalledTimes(1);
+  expect(onDelete).toHaveBeenCalledWith(todo);
+});
+
+test('VoiceOver 동작으로 지울 수 있다', async () => {
+  const onDelete = jest.fn();
+  await renderRow(<ItemRow item={todo} onArchive={() => {}} onOpen={() => {}} onDelete={onDelete} />);
+  expect(screen.getByRole('button', { name: /여권 사진 찾기/ })).toHaveProp('accessibilityActions', [
+    { name: 'delete', label: '삭제' },
+  ]);
+  await deleteByVoiceOver();
+  expect(onDelete).toHaveBeenCalledTimes(1);
+});
+
+test('웹에서는 삭제 버튼으로 지운다', async () => {
+  const os = jest.replaceProperty(Platform, 'OS', 'web');
+  const onDelete = jest.fn();
+  await renderRow(<ItemRow item={todo} onArchive={() => {}} onOpen={() => {}} onDelete={onDelete} />);
+  expect(screen.queryByTestId('item-swipe')).toBeNull();
+
+  const remove = () => screen.getByRole('button', { name: '여권 사진 찾기 삭제' });
+  const enter = (pointerType: string) =>
+    fireEvent(screen.getByText('여권 사진 찾기'), 'pointerEnter', { nativeEvent: { pointerType } });
+
+  // 손가락으로 줄을 누를 때 버튼이 갑자기 나타나 눌리면 안 된다.
+  await enter('touch');
+  await fireEvent.press(remove());
+  expect(onDelete).not.toHaveBeenCalled();
+
+  await enter('mouse');
+  await fireEvent.press(remove());
+  expect(onDelete).toHaveBeenCalledTimes(1);
+  os.restore();
+});
+
+test('사라지는 중에 지우면 완료하지 않는다', async () => {
+  const onArchive = jest.fn();
+  const onDelete = jest.fn();
+  await renderRow(<ItemRow item={todo} onArchive={onArchive} onOpen={() => {}} onDelete={onDelete} />);
+  await fireEvent.press(checkbox());
+  await act(() => jest.advanceTimersByTime(100));
+  await deleteByVoiceOver();
+  await act(() => jest.advanceTimersByTime(200));
+  expect(onArchive).not.toHaveBeenCalled();
+  expect(onDelete).toHaveBeenCalledTimes(1);
 });

@@ -8,3 +8,12 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 jest.mock('react-native-gesture-handler/lib/module/handlers/gestures/installUIRuntimeBindings', () => ({
   installUIRuntimeBindings: () => {},
 }));
+
+// expo-router/testing-library는 reanimated를 이 mock으로 바꾸는데, 공유 값에 gesture-handler가 부르는 두 함수가 없다.
+jest.mock('react-native-reanimated/mock', () => {
+  const mock = jest.requireActual('react-native-reanimated/mock');
+  const missing = { addListener: () => {}, removeListener: () => {} };
+  const useSharedValue = (initial) =>
+    new Proxy(mock.useSharedValue(initial), { get: (value, key) => missing[key] ?? value[key] });
+  return { ...mock, useSharedValue };
+});

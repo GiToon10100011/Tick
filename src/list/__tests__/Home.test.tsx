@@ -62,6 +62,18 @@ test('연달아 완료하면 마지막 항목만 되돌린다', async () => {
   expect(screen.queryByText('여권 사진 찾기')).toBeNull();
 });
 
+test('지운 항목을 실행 취소로 되살린다', async () => {
+  const { id } = add('여권 사진 찾기');
+  await open();
+  await fireEvent(screen.getByTestId('item-swipe'), 'swipeableOpen', 'left');
+  expect(screen.queryByText('여권 사진 찾기')).toBeNull();
+  expect(screen.getByText('삭제했어요')).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: '실행 취소' }));
+  expect(screen.getByText('여권 사진 찾기')).toBeOnTheScreen();
+  expect(useData.getState().view.items.map((i) => i.id)).toEqual([id]);
+});
+
 test('입력창으로 추가한 항목의 자리로 스크롤한다', async () => {
   const scroll = jest.spyOn(FlatList.prototype, 'scrollToIndex').mockImplementation(() => {});
   add('여권 사진 찾기');

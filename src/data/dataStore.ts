@@ -19,6 +19,8 @@ type Data = Saved & {
   archiveItem(id: string): void;
   restoreItem(id: string): void;
   deleteItem(id: string): void;
+  /** 방금 지운 항목을 같은 ID와 내용으로 되살린다. */
+  undeleteItem(item: Item): void;
   addCategory(name: string): Category;
   updateCategory(id: string, patch: Partial<Pick<Category, 'name' | 'position'>>): void;
   deleteCategory(id: string): void;
@@ -187,6 +189,14 @@ export const useData = create<Data>()((set, get) => {
 
     deleteItem(id) {
       push({ opId: randomUUID(), table: 'todos', id, type: 'delete' });
+    },
+
+    undeleteItem(item) {
+      const { userId, view } = get();
+      if (item.user_id !== userId) return;
+      const kept = view.categories.some((c) => c.id === item.category_id);
+      const row = kept ? item : { ...item, category_id: null };
+      push({ opId: randomUUID(), table: 'todos', id: row.id, type: 'insert', row });
     },
 
     addCategory(name) {

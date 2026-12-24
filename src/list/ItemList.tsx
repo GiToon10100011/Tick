@@ -11,6 +11,7 @@ import type { Item } from '@/data/types';
 import { COLUMN, space } from '@/theme/tokens';
 
 import { archiveWithUndo } from './archiveWithUndo';
+import { deleteWithUndo } from './deleteWithUndo';
 import { EmptyState } from './EmptyState';
 import { ItemRow } from './ItemRow';
 
@@ -70,6 +71,7 @@ export function ItemList({ header, addedId }: Props) {
           item={item}
           categoryName={item.category_id === null ? undefined : names.get(item.category_id)}
           onArchive={archiveWithUndo}
+          onDelete={deleteWithUndo}
           onOpen={open}
         />
       )}
