@@ -36,6 +36,11 @@ test('IconButton은 글자가 없어도 이름으로 찾을 수 있고 터치 �
   expect(onPress).toHaveBeenCalledTimes(1);
 });
 
+test.each(['edit-2', 'trash-2', 'chevron-up', 'chevron-down'] as const)('IconButton은 %s를 1.5 굵기의 선으로 그린다', async (icon) => {
+  await render(<IconButton icon={icon} label="버튼" onPress={() => {}} />);
+  expect(JSON.stringify(screen.toJSON())).toMatch(/"strokeWidth":"?1\.5\b/);
+});
+
 test('Chip은 선택 상태를 접근성 정보로 알린다', async () => {
   await render(
     <>

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { radius } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Crossfade } from './Crossfade';
+import { isLineIcon, LineIcon } from './LineIcon';
 import { useFocusRing } from './useFocusRing';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
@@ -20,6 +21,7 @@ type Props = {
 export function IconButton({ icon, label, onPress, filled = false, disabled = false }: Props) {
   const { colors } = useTheme();
   const { ring, focusProps } = useFocusRing();
+  const look = { size: filled ? 24 : 20, color: filled ? colors.onAction : colors.body };
 
   return (
     <Pressable
@@ -38,7 +40,7 @@ export function IconButton({ icon, label, onPress, filled = false, disabled = fa
       ]}
     >
       <Crossfade id={icon}>
-        <Feather name={icon} size={filled ? 24 : 20} color={filled ? colors.onAction : colors.body} />
+        {isLineIcon(icon) ? <LineIcon name={icon} {...look} /> : <Feather name={icon} {...look} />}
       </Crossfade>
     </Pressable>
   );
