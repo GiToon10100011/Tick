@@ -18,5 +18,8 @@ export default defineConfig({
       },
     },
   },
-  preview: { realtime: true },
+  // 여기 없는 주소에서는 구독이 오류 없이 '연결 중'에 머문다. 네이티브 앱도 첫 번째 주소를 쓴다(src/data/connect.ts).
+  preview: {
+    realtime: { allowedOrigins: ['https://tick-puce.vercel.app', 'http://localhost:8081'] },
+  },
 });

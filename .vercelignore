@@ -1,8 +1,17 @@
 .env*
 .neon
 .codex
+.dart_tool
+.expo
+.flutter-plugins-dependencies
+.superpowers
+/AGENTS.md
+/CLAUDE.md
 /build
+/changelog
+/dist
 /docs
+/flutter_01.log
 /ios
 /scripts/migrate-from-supabase.ts
 /server

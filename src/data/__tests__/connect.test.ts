@@ -87,7 +87,7 @@ test('네이티브의 Realtime 연결은 허용된 origin을 직접 붙인다', 
 
   options?.webSocketFactory?.('wss://realtime.example.com/live', ['v1']);
   expect(opened).toEqual([
-    ['wss://realtime.example.com/live', ['v1'], { headers: { origin: 'http://localhost:8081' } }],
+    ['wss://realtime.example.com/live', ['v1'], { headers: { origin: 'https://tick-puce.vercel.app' } }],
   ]);
 });
 

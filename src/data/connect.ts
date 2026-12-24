@@ -12,7 +12,7 @@ import { createFetchSealed, createRemote, type RequestDeps } from './remote';
 import { createSyncEngine } from './syncEngine';
 
 /** Realtime은 허용 목록에 있는 origin만 받는다. 브라우저와 달리 네이티브는 origin을 직접 붙여야 한다. */
-const NATIVE_ORIGIN = 'http://localhost:8081';
+const NATIVE_ORIGIN = 'https://tick-puce.vercel.app';
 
 /** React Native의 WebSocket만 세 번째 인자로 헤더를 받는다. */
 type NativeWebSocket = new (
