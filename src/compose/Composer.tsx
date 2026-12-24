@@ -220,5 +220,5 @@ const styles = StyleSheet.create({
     resize: 'none',
     textAlignVertical: 'top',
   } as object,
-  category: { marginBottom: space[4], maxWidth: 112 },
+  category: { marginBottom: space[4], marginRight: space[4], maxWidth: 112 },
 });
