@@ -50,7 +50,7 @@ afterEach(() => jest.restoreAllMocks());
 test('남은 항목을 오래된 순서로 보여 준다', async () => {
   setItems(make('나중', 3), make('끝냄', 2, { is_archived: true }), make('먼저', 1));
   await render(list(), { wrapper: GestureHandlerRootView });
-  const labels = screen.getAllByRole('checkbox').map((box) => box.props.accessibilityLabel);
+  const labels = screen.getAllByRole('switch').map((box) => box.props.accessibilityLabel);
   expect(labels).toEqual(['먼저 완료', '나중 완료']);
   expect(screen.getByText('머리말')).toBeOnTheScreen();
 });

@@ -26,7 +26,7 @@ jest.mock('@/auth/requestSignOut', () => ({ requestSignOut: jest.fn() }));
 const add = (text: string, kind: 'todo' | 'memo' = 'todo') =>
   useData.getState().addItem({ text, kind, category_id: null })!;
 const complete = async (text: string) => {
-  await fireEvent.press(screen.getByRole('checkbox', { name: `${text} 완료` }));
+  await fireEvent.press(screen.getByRole('switch', { name: `${text} 완료` }));
   await act(() => jest.advanceTimersByTime(200));
 };
 
@@ -51,7 +51,7 @@ test('완료한 할 일은 사라지고 실행 취소하면 돌아온다', async
   expect(screen.getByText('완료했어요')).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: '실행 취소' }));
-  expect(screen.getByRole('checkbox', { name: '여권 사진 찾기 완료' })).not.toBeChecked();
+  expect(screen.getByRole('switch', { name: '여권 사진 찾기 완료' })).not.toBeChecked();
   expect(useData.getState().view.items[0]).toMatchObject({ is_archived: false, done_at: null });
 });
 
@@ -95,7 +95,7 @@ test('입력창으로 추가한 항목의 자리로 스크롤한다', async () =
 
   expect(screen.getByText('우유 사기')).toBeOnTheScreen();
   const { index } = scroll.mock.calls[0][0];
-  const shown = screen.getAllByRole('checkbox').map((box) => box.props.accessibilityLabel);
+  const shown = screen.getAllByRole('switch').map((box) => box.props.accessibilityLabel);
   expect(shown[index]).toBe('우유 사기 완료');
 });
 

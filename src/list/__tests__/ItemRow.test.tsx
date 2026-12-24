@@ -33,7 +33,8 @@ const memo: Item = { ...todo, id: 'i2', kind: 'memo', text: '을지로 카페 �
 
 // 밀기 제스처는 앱처럼 루트 뷰 안에 있어야 한다.
 const renderRow = (row: ReactElement) => render(row, { wrapper: GestureHandlerRootView });
-const checkbox = () => screen.getByRole('checkbox', { name: '여권 사진 찾기 완료' });
+// React Native는 checkbox의 상태를 영어로만 읽어서 iPhone에서는 switch로 알린다.
+const checkbox = () => screen.getByRole('switch', { name: '여권 사진 찾기 완료' });
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -51,7 +52,7 @@ test('할 일은 본문으로 읽히는 체크박스와 날짜를 보여 준다'
 
 test('메모는 체크박스 없이 두 줄까지만 보여 준다', async () => {
   await renderRow(<ItemRow item={memo} onArchive={() => {}} onOpen={() => {}} onDelete={() => {}} />);
-  expect(screen.queryByRole('checkbox')).toBeNull();
+  expect(screen.queryByRole('switch')).toBeNull();
   expect(screen.getByText('을지로 카페 이름')).toHaveProp('numberOfLines', 2);
 });
 

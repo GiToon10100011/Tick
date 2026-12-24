@@ -16,6 +16,8 @@
       "appleTeamId": "5UJ3295WLW",
       "supportsTablet": false,
       "infoPlist": {
+        "CFBundleDevelopmentRegion": "ko",
+        "CFBundleLocalizations": ["ko"],
         "UIApplicationShortcutItems": [
           {
             "UIApplicationShortcutItemType": "todo",

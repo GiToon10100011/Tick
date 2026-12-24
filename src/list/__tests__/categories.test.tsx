@@ -31,7 +31,7 @@ const data = () => useData.getState();
 const add = (text: string, category_id: string | null = null) =>
   data().addItem({ text, kind: 'todo', category_id })!;
 const shown = () =>
-  screen.getAllByRole('checkbox').map((box) => box.props.accessibilityLabel.replace(' 완료', ''));
+  screen.getAllByRole('switch').map((box) => box.props.accessibilityLabel.replace(' 완료', ''));
 
 beforeEach(() => {
   useData.setState({ ...useData.getInitialState(), userId: 'u1' }, true);

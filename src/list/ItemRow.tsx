@@ -141,7 +141,8 @@ function Checkbox(props: { label: string; checked: boolean; onPress: () => void 
 
   return (
     <Pressable
-      role="checkbox"
+      // React Native는 checkbox의 상태를 영어로만 읽는다. switch는 iOS가 기기 언어로 읽는다.
+      role={Platform.OS === 'web' ? 'checkbox' : 'switch'}
       aria-checked={checked}
       aria-label={label}
       onPress={onPress}
