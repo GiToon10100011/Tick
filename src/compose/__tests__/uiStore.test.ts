@@ -17,11 +17,12 @@ beforeEach(async () => {
 const saved = async () => JSON.parse((await AsyncStorage.getItem('tick:ui')) ?? 'null')?.state;
 
 describe('useUi', () => {
-  it('주인, 모드, 글, 필터, 보고 있는 카테고리, 정렬, 테마만 저장한다', async () => {
+  it('주인, 모드, 글, 고치던 내용, 필터, 보고 있는 카테고리, 정렬, 테마만 저장한다', async () => {
     ui().enterAccount('u1');
     ui().setView('seoul');
     ui().setFilter('memo');
     ui().setDraft('을지로 카페');
+    ui().setEdit('a', { text: '여권 사진 찍기' });
     ui().setSortActive('nameAsc');
     ui().setSortArchive('dateAsc');
     ui().setTheme('dark');
@@ -31,6 +32,7 @@ describe('useUi', () => {
       owner: 'u1',
       mode: 'memo',
       draft: '을지로 카페',
+      edits: { a: { text: '여권 사진 찍기' } },
       filter: 'memo',
       view: 'seoul',
       sortActive: 'nameAsc',
@@ -100,6 +102,48 @@ describe('useUi', () => {
     });
   });
 
+  it('고치던 내용은 항목마다 따로 모으고 하나씩 지운다', () => {
+    ui().setEdit('a', { text: '여권 사진 찍기' });
+    ui().setEdit('b', { kind: 'memo' });
+    ui().setEdit('a', { category_id: null });
+    expect(ui().edits).toEqual({
+      a: { text: '여권 사진 찍기', category_id: null },
+      b: { kind: 'memo' },
+    });
+    ui().clearEdit('a');
+    expect(ui().edits).toEqual({ b: { kind: 'memo' } });
+  });
+
+  it('다시 열면 고치던 내용이 돌아오고 모르는 값과 비운 본문은 버린다', async () => {
+    const edits = {
+      a: { text: '여권 사진 찍기', kind: 'memo', category_id: 'seoul' },
+      b: { category_id: null, extra: 1 },
+      c: { text: '  ' },
+      d: { text: 3, kind: 'note', category_id: 7 },
+      e: null,
+      f: 'x',
+    };
+    await AsyncStorage.setItem('tick:ui', JSON.stringify({ state: { edits }, version: 0 }));
+    await useUi.persist.rehydrate();
+    expect(ui().edits).toEqual({
+      a: { text: '여권 사진 찍기', kind: 'memo', category_id: 'seoul' },
+      b: { category_id: null },
+    });
+  });
+
+  it.each([
+    ['없어도', undefined],
+    ['목록이어도', ['x']],
+    ['글자여도', 'x'],
+  ])('저장본의 고치던 내용이 %s 열린다', async (_name, edits) => {
+    await AsyncStorage.setItem(
+      'tick:ui',
+      JSON.stringify({ state: { mode: 'memo', edits }, version: 0 }),
+    );
+    await useUi.persist.rehydrate();
+    expect(ui()).toMatchObject({ mode: 'memo', edits: {} });
+  });
+
   it('저장소를 읽지 못해도 열기를 끝낸다', async () => {
     jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(new Error('disk'));
     await useUi.persist.rehydrate();
@@ -118,7 +162,9 @@ describe('useUi', () => {
     ui().setView('seoul');
     ui().setFilter('memo');
     ui().setDraft('비밀 메모');
+    ui().setEdit('a', { text: '고치던 비밀 메모' });
     ui().leaveAccount();
+    expect(ui().edits).toEqual({});
     expect(ui()).toMatchObject({ mode: 'memo', draft: '', filter: 'all', view: null, composeCategory: null });
     await tick();
     expect(await AsyncStorage.getItem('tick:ui')).not.toContain('비밀 메모');

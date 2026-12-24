@@ -15,6 +15,9 @@ interface Settings {
   theme: ThemeSetting;
 }
 
+/** 편집 화면에서 사용자가 고친 값만 담는다. 손대지 않은 값은 다른 기기의 변경을 그대로 따라간다. */
+export type EditDraft = { text?: string; kind?: Kind; category_id?: string | null };
+
 interface Ui extends UiState, Settings {
   /** 쓰던 글의 주인. 저장본에 함께 적어 다른 계정에서는 쓰지 않는다. */
   owner: string | null;
@@ -25,6 +28,11 @@ interface Ui extends UiState, Settings {
   categoriesOpen: boolean;
   showCategories(open: boolean): void;
   setDraft(draft: string): void;
+  /** 저장하지 않은 편집 내용. 앱이 꺼져도 남도록 항목 ID마다 기기에 둔다. */
+  edits: Record<string, EditDraft>;
+  /** 고친 값을 더한다. undefined로 주면 그 값은 고치지 않은 것이 된다. */
+  setEdit(id: string, patch: EditDraft): void;
+  clearEdit(id: string): void;
   toggleMode(): void;
   setMode(mode: Kind): void;
   setFilter(filter: Filter): void;
@@ -41,7 +49,7 @@ interface Ui extends UiState, Settings {
   setTheme(theme: ThemeSetting): void;
 }
 
-type Saved = Pick<Ui, 'owner' | 'mode' | 'draft' | 'filter' | 'view' | keyof Settings>;
+type Saved = Pick<Ui, 'owner' | 'mode' | 'draft' | 'edits' | 'filter' | 'view' | keyof Settings>;
 
 const empty: UiState = { mode: 'todo', draft: '', filter: 'all', view: null, composeCategory: null };
 const defaults: Settings = { sortActive: 'dateAsc', sortArchive: 'dateDesc', theme: 'system' };
@@ -64,13 +72,29 @@ const isKind = (v: unknown): v is Kind => v === 'todo' || v === 'memo';
 const isSort = (v: unknown): v is SortOrder => v === 'dateAsc' || v === 'dateDesc' || v === 'nameAsc';
 const isTheme = (v: unknown): v is ThemeSetting => v === 'system' || v === 'light' || v === 'dark';
 
-function restore(saved: unknown): UiState & Settings & Pick<Ui, 'owner'> {
+/** 비운 본문은 되살리지 않는다. 다시 열었을 때 글이 사라진 것처럼 보인다. */
+function restoreEdits(saved: unknown): Ui['edits'] {
+  if (typeof saved !== 'object' || saved === null || Array.isArray(saved)) return {};
+  const edits: Ui['edits'] = {};
+  for (const [id, value] of Object.entries(saved)) {
+    const { text, kind, category_id } = (value ?? {}) as Record<keyof EditDraft, unknown>;
+    const edit: EditDraft = {};
+    if (typeof text === 'string' && text.trim()) edit.text = text;
+    if (isKind(kind)) edit.kind = kind;
+    if (typeof category_id === 'string' || category_id === null) edit.category_id = category_id;
+    if (Object.keys(edit).length > 0) edits[id] = edit;
+  }
+  return edits;
+}
+
+function restore(saved: unknown): UiState & Settings & Pick<Ui, 'owner' | 'edits'> {
   const s = (saved ?? {}) as Partial<Record<keyof Saved, unknown>>;
   const view = typeof s.view === 'string' ? s.view : null;
   return {
     owner: typeof s.owner === 'string' ? s.owner : null,
     mode: isKind(s.mode) ? s.mode : empty.mode,
     draft: typeof s.draft === 'string' ? s.draft : empty.draft,
+    edits: restoreEdits(s.edits),
     filter: isKind(s.filter) ? s.filter : empty.filter,
     view,
     composeCategory: view,
@@ -91,6 +115,20 @@ export const useUi = create<Ui>()(
       categoriesOpen: false,
       showCategories: (categoriesOpen) => set({ categoriesOpen }),
       setDraft: (draft) => set({ draft }),
+      edits: {},
+      setEdit: (id, patch) =>
+        set((s) => {
+          const { [id]: before, ...others } = s.edits;
+          const edit = Object.fromEntries(
+            Object.entries({ ...before, ...patch }).filter(([, value]) => value !== undefined),
+          );
+          return { edits: Object.keys(edit).length > 0 ? { ...others, [id]: edit } : others };
+        }),
+      clearEdit: (id) =>
+        set((s) => {
+          const { [id]: _, ...others } = s.edits;
+          return { edits: others };
+        }),
       toggleMode: () => set(rules.toggleMode),
       setMode: (mode) => set((s) => rules.setMode(s, mode)),
       setFilter: (filter) => set((s) => rules.setFilter(s, filter)),
@@ -108,10 +146,11 @@ export const useUi = create<Ui>()(
     {
       name: 'tick:ui',
       storage,
-      partialize: ({ owner, mode, draft, filter, view, sortActive, sortArchive, theme }) => ({
+      partialize: ({ owner, mode, draft, edits, filter, view, sortActive, sortArchive, theme }) => ({
         owner,
         mode,
         draft,
+        edits,
         filter,
         view,
         sortActive,
@@ -124,7 +163,7 @@ export const useUi = create<Ui>()(
 );
 
 function cleared(s: Ui, owner: string | null): Partial<Ui> {
-  return { ...empty, owner, mode: s.mode, focusToken: 0, categoriesOpen: false };
+  return { ...empty, owner, mode: s.mode, edits: {}, focusToken: 0, categoriesOpen: false };
 }
 
 /** 저장본을 다 읽은 뒤에 실행한다. 먼저 바꾸면 저장본을 덮어쓰거나 저장본에 덮인다. */

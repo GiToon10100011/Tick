@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { CategorySheet } from '@/categories/CategorySheet';
+import { type EditDraft, useUi } from '@/compose/uiStore';
 import { useData } from '@/data/dataStore';
 import type { Item, Kind } from '@/data/types';
 import { archiveWithUndo } from '@/list/archiveWithUndo';
@@ -20,15 +21,14 @@ const KINDS: { kind: Kind; label: string }[] = [
   { kind: 'memo', label: '메모' },
 ];
 
-/** 사용자가 고친 값만 담는다. 손대지 않은 값은 다른 기기의 변경을 그대로 따라간다. */
-type Draft = { text?: string; kind?: Kind; category_id?: string | null };
+const UNTOUCHED: EditDraft = {};
 
 export default function EditItem() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const item = useData((s) => s.view.items.find((i) => i.id === id));
-  const [existed] = useState(item !== undefined);
+  const lastSeen = useRef(item);
   const categories = useData((s) => s.view.categories);
-  const [edits, setDraft] = useState<Draft>({});
+  const edits = useUi((s) => s.edits[id]) ?? UNTOUCHED;
   const [picking, setPicking] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
@@ -44,6 +44,13 @@ export default function EditItem() {
   const patch = item === undefined ? {} : changes(item, draft);
   const changed = Object.keys(patch).length > 0;
   const dirty = item !== undefined && (changed || blank);
+  // 열자마자 달라져 있으면 지난번에 저장하지 못하고 닫힌 것이다.
+  const [restored] = useState(dirty);
+
+  function leave() {
+    useUi.getState().clearEdit(id);
+    setLeaving(true);
+  }
 
   async function askToDiscard() {
     const ok = await confirm({
@@ -51,7 +58,7 @@ export default function EditItem() {
       message: '저장하지 않은 변경은 사라져요.',
       confirmLabel: '버리기',
     });
-    if (ok) setLeaving(true);
+    if (ok) leave();
   }
 
   usePreventRemove(dirty && !leaving, () => void askToDiscard());
@@ -61,39 +68,46 @@ export default function EditItem() {
     if (leaving) router.dismissTo('/');
   }, [leaving]);
 
-  const missing = item === undefined;
   useEffect(() => {
-    if (!missing) return;
-    if (existed) useSnackbar.getState().show('다른 기기에서 삭제된 항목이에요');
-    setLeaving(true);
-  }, [missing, existed]);
+    if (item === undefined) {
+      if (lastSeen.current !== undefined) deletedElsewhere(lastSeen.current);
+      setLeaving(true);
+    }
+    lastSeen.current = item;
+  }, [item]);
 
   if (item === undefined) return null;
 
   function close() {
     if (dirty) void askToDiscard();
-    else setLeaving(true);
+    else leave();
   }
 
   function save() {
     if (changed) useData.getState().updateItem(id, patch);
-    setLeaving(true);
+    leave();
   }
 
   function archive(current: Item) {
     // 고치던 내용도 함께 저장한다. 비워 둔 본문은 저장할 수 없으므로 원래 글이 남는다.
     if (changed) useData.getState().updateItem(id, patch);
     archiveWithUndo({ ...current, ...patch });
-    setLeaving(true);
+    leave();
+  }
+
+  /** 원래 값으로 돌려놓은 것은 고치지 않은 것으로 둔다. */
+  function edit<K extends keyof EditDraft>(current: Item, key: K, next: Item[K]) {
+    useUi.getState().setEdit(id, { [key]: next === current[key] ? undefined : next });
   }
 
   const body = (
     <>
+      {restored && <AppText role="caption">저장하지 않은 내용을 불러왔어요</AppText>}
       <TextField
         label="내용"
         multiline
         value={text}
-        onChangeText={(next) => setDraft((d) => ({ ...d, text: next }))}
+        onChangeText={(next) => edit(item, 'text', next)}
       />
       <View style={styles.group}>
         <AppText role="ui">종류</AppText>
@@ -103,7 +117,7 @@ export default function EditItem() {
               key={k.kind}
               label={k.label}
               selected={k.kind === kind}
-              onPress={() => setDraft((d) => ({ ...d, kind: k.kind }))}
+              onPress={() => edit(item, 'kind', k.kind)}
             />
           ))}
         </View>
@@ -132,7 +146,7 @@ export default function EditItem() {
         visible={picking}
         allLabel="미분류"
         selected={categoryId}
-        onSelect={(next) => setDraft((d) => ({ ...d, category_id: next }))}
+        onSelect={(next) => edit(item, 'category_id', next)}
         onClose={() => setPicking(false)}
       />
     </>
@@ -150,9 +164,28 @@ export default function EditItem() {
   );
 }
 
+/** 고치는 동안 항목이 사라졌을 때. 고치던 글은 잃지 않도록 새 글로 남긴다. */
+function deletedElsewhere(item: Item): void {
+  const { userId, view, addItem } = useData.getState();
+  // 로그아웃했거나 다른 창이 저장소를 가져간 것이면 삭제된 것이 아니므로 고치던 내용을 둔다.
+  if (item.user_id !== userId) return;
+  const { text, kind = item.kind, category_id = item.category_id } = changes(
+    item,
+    useUi.getState().edits[item.id] ?? UNTOUCHED,
+  );
+  useUi.getState().clearEdit(item.id);
+  if (text === undefined) {
+    useSnackbar.getState().show('다른 기기에서 삭제된 항목이에요');
+    return;
+  }
+  const known = view.categories.some((c) => c.id === category_id);
+  addItem({ text, kind, category_id: known ? category_id : null });
+  useSnackbar.getState().show('다른 기기에서 삭제된 항목이라 고치던 내용을 새 글로 남겼어요');
+}
+
 /** 저장할 수 있고 실제로 달라진 값만 고른다. */
-function changes(item: Item, draft: Draft): Draft {
-  const patch: Draft = {};
+function changes(item: Item, draft: EditDraft): EditDraft {
+  const patch: EditDraft = {};
   const text = draft.text?.trim();
   if (text && text !== item.text) patch.text = text;
   if (draft.kind !== undefined && draft.kind !== item.kind) patch.kind = draft.kind;

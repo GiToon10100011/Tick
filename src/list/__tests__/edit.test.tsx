@@ -120,13 +120,96 @@ test('분류를 바꿔 저장하고 다시 미분류로 되돌릴 수 있다', a
 
 test('편집 중 다른 기기에서 삭제되면 화면을 닫고 알린다', async () => {
   const id = await edit('여권 사진 찾기');
-  await fireEvent.changeText(field(), '여권 사진 찍기');
 
   await act(() => useData.getState().deleteItem(id));
 
   expect(pathname()).toBe('/');
   expect(screen.getByText('다른 기기에서 삭제된 항목이에요')).toBeOnTheScreen();
+  expect(useData.getState().view.items).toEqual([]);
+});
+
+test('글을 고치는 중에 다른 기기에서 삭제되면 고치던 글을 새 글로 남긴다', async () => {
+  const id = await edit('을지로 카페', 'memo');
+  await fireEvent.changeText(field(), '을지로 카페 이름 찾기');
+
+  await act(() => useData.getState().deleteItem(id));
+
+  expect(pathname()).toBe('/');
   expect(ask).not.toHaveBeenCalled();
+  expect(
+    screen.getByText('다른 기기에서 삭제된 항목이라 고치던 내용을 새 글로 남겼어요'),
+  ).toBeOnTheScreen();
+  const { items } = useData.getState().view;
+  expect(items).toEqual([expect.objectContaining({ text: '을지로 카페 이름 찾기', kind: 'memo' })]);
+  expect(items[0].id).not.toBe(id);
+  expect(useUi.getState().edits).toEqual({});
+});
+
+test.each([
+  ['닫히면', null],
+  ['바뀌면', 'u2'],
+])('글을 고치는 중에 계정이 %s 새 글을 만들지 않고 고치던 내용을 둔다', async (_, userId) => {
+  const id = await edit('여권 사진 찾기');
+  await fireEvent.changeText(field(), '여권 사진 찍기');
+
+  await act(() => useData.setState({ userId, ops: [], view: store.view }));
+
+  expect(useData.getState().ops).toEqual([]);
+  expect(useData.getState().view.items).toEqual([]);
+  expect(useUi.getState().edits).toEqual({ [id]: { text: '여권 사진 찍기' } });
+});
+
+test('원래대로 돌려놓으면 고치던 내용으로 남기지 않는다', async () => {
+  await edit('여권 사진 찾기');
+  await fireEvent.changeText(field(), '여권 사진 찍기');
+  await press('메모');
+
+  await fireEvent.changeText(field(), '여권 사진 찾기');
+  await press('할 일');
+
+  expect(useUi.getState().edits).toEqual({});
+});
+
+test('저장하지 못하고 화면이 사라져도 다시 열면 고치던 내용이 남아 있다', async () => {
+  const id = await edit('여권 사진 찾기');
+  await fireEvent.changeText(field(), '여권 사진 찍기');
+  await press('메모');
+  await screen.unmount();
+
+  await open(`/item/${id}`);
+
+  expect(field().props.value).toBe('여권 사진 찍기');
+  expect(button('메모')).toBeSelected();
+  expect(screen.getByText('저장하지 않은 내용을 불러왔어요')).toBeOnTheScreen();
+  expect(saved(id)).toMatchObject({ text: '여권 사진 찾기', kind: 'todo' });
+});
+
+test('처음 고칠 때는 불러왔다고 알리지 않는다', async () => {
+  await edit('여권 사진 찾기');
+  await fireEvent.changeText(field(), '여권 사진 찍기');
+
+  expect(screen.queryByText('저장하지 않은 내용을 불러왔어요')).toBeNull();
+});
+
+test.each([
+  ['저장하면', () => press('저장')],
+  ['완료하면', () => press('완료')],
+  [
+    '버리면',
+    () => {
+      ask.mockResolvedValueOnce(true);
+      return press('닫기');
+    },
+  ],
+])('%s 고치던 내용을 기기에서 지운다', async (_, leave) => {
+  const id = await edit('여권 사진 찾기');
+  await fireEvent.changeText(field(), '여권 사진 찍기');
+  expect(useUi.getState().edits).toEqual({ [id]: { text: '여권 사진 찍기' } });
+
+  await leave();
+
+  expect(pathname()).toBe('/');
+  expect(useUi.getState().edits).toEqual({});
 });
 
 test('고치는 동안 다른 기기에서 바뀐 다른 필드는 그대로 둔다', async () => {
