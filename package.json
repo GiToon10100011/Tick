@@ -23,6 +23,7 @@
       "/build/",
       "/dist/",
       "/ios/",
+      "/scripts/",
       "/server/"
     ],
     "modulePathIgnorePatterns": [

@@ -44,25 +44,36 @@ Mac, Xcode, Apple ID(무료 가능)가 필요하다.
 
    ```bash
    npm install
-   npx expo run:ios --device --configuration Release
+   npx expo run:ios --device --configuration Release --output build
    ```
 
 4. iPhone에서 `설정` → `일반` → `VPN 및 기기 관리` → 본인 Apple ID → `신뢰`를 누른다. 처음 한 번만 하면 된다.
 5. `설정` → `개인정보 보호 및 보안` → `개발자 모드`가 꺼져 있으면 켠다.
 
-### 7일마다 다시 설치
+### 만료 전에 자동으로 다시 설치
 
-무료 Apple ID의 서명은 7일 뒤 만료되고, 그러면 앱이 열리지 않는다. iPhone을 연결하고 같은 명령을 다시 실행한다. 앱을 지우지 않으면 로그인과 저장된 글은 그대로 남는다.
-
-```bash
-npx expo run:ios --device --configuration Release
-```
-
-아이콘, 위젯, 네이티브 모듈, Expo 버전을 바꾼 뒤에는 네이티브 프로젝트를 먼저 새로 만든다.
+무료 Apple ID의 서명은 7일 뒤 만료되고, 그러면 앱이 열리지 않는다. 아래 작업을 등록하면 Mac이 1시간마다 확인해서, 만료까지 3일 이하로 남았을 때 새로 서명해 다시 설치한다. 로그인과 저장된 글은 그대로 남는다.
 
 ```bash
-npx expo prebuild -p ios --clean
+xcrun devicectl list devices                               # iPhone의 Identifier 확인
+scripts/ios-refresh/refresh.sh save build/Tick.app <Identifier>
 ```
+
+- iPhone은 케이블로 연결하거나 Mac과 같은 Wi-Fi에 있으면 된다.
+- Mac이 꺼져 있거나 인터넷이 끊겨 실패하면 다음 확인 때 다시 시도한다. 이미 만료된 뒤에도 다시 설치한다.
+- Xcode의 Apple 계정이 로그아웃된 것처럼 직접 고쳐야 하는 문제는 Mac 알림으로 하루에 한 번 알려 준다.
+- 기록은 `~/Library/Application Support/Tick/refresh.log`에 남는다.
+- 그만 쓰려면 `scripts/ios-refresh/refresh.sh remove`를 실행한다. iPhone의 앱은 지우지 않는다.
+
+### 새 버전 설치
+
+```bash
+npx expo prebuild -p ios --clean    # 아이콘, 위젯, 네이티브 모듈, Expo 버전을 바꿨을 때만
+npx expo run:ios --device --configuration Release --output build
+scripts/ios-refresh/refresh.sh save build/Tick.app <Identifier>
+```
+
+자동 재설치는 마지막에 `save`한 앱을 설치한다. `save`를 빠뜨리면 며칠 뒤 예전 버전으로 돌아간다.
 
 ### 위젯과 빠른 입력
 
@@ -78,7 +89,7 @@ npx expo prebuild -p ios --clean
 | 항목 | iPhone | Mac | Windows |
 |------|--------|-----|---------|
 | 설치 | Mac에서 직접 | 웹 앱 | 웹 앱 |
-| 다시 설치 | 7일마다 | 없음 | 없음 |
+| 다시 설치 | Mac이 자동으로 | 없음 | 없음 |
 | 오프라인에서 쓰기 | 가능 | 가능 | 가능 |
 | 기기 사이 실시간 반영 | 가능 | 가능 | 가능 |
 | 위젯 | 홈 · 잠금 화면 | iPhone 위젯 사용 | 없음 |

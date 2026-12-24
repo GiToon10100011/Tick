@@ -1,0 +1,26 @@
+{
+  "archiveVersion": "1",
+  "classes": {},
+  "objectVersion": "56",
+  "rootObject": "524F4F545F5F5F5F5F5F5F5F",
+  "objects": {
+    "5352435F5F5F5F5F5F5F5F5F": {"isa":"PBXFileReference","lastKnownFileType":"sourcecode.c.c","path":"main.c","sourceTree":"<group>"},
+    "417070505F5F5F5F5F5F5F5F": {"isa":"PBXFileReference","explicitFileType":"wrapper.application","includeInIndex":"0","path":"App.app","sourceTree":"BUILT_PRODUCTS_DIR"},
+    "417070425F5F5F5F5F5F5F5F": {"isa":"PBXBuildFile","fileRef":"5352435F5F5F5F5F5F5F5F5F"},
+    "417070535F5F5F5F5F5F5F5F": {"isa":"PBXSourcesBuildPhase","buildActionMask":"2147483647","files":["417070425F5F5F5F5F5F5F5F"],"runOnlyForDeploymentPostprocessing":"0"},
+    "417070435F5F5F5F5F5F5F5F": {"isa":"XCBuildConfiguration","name":"Release","buildSettings":{"PRODUCT_NAME":"App","PRODUCT_BUNDLE_IDENTIFIER":"com.tick.tick","OTHER_LDFLAGS":"-framework Foundation"}},
+    "417070434C5F5F5F5F5F5F5F": {"isa":"XCConfigurationList","buildConfigurations":["417070435F5F5F5F5F5F5F5F"],"defaultConfigurationIsVisible":"0","defaultConfigurationName":"Release"},
+    "4170705F5F5F5F5F5F5F5F5F": {"isa":"PBXNativeTarget","name":"App","productName":"App","productReference":"417070505F5F5F5F5F5F5F5F","productType":"com.apple.product-type.application","buildPhases":["417070535F5F5F5F5F5F5F5F"],"buildRules":[],"dependencies":[],"buildConfigurationList":"417070434C5F5F5F5F5F5F5F"},
+    "576964676574505F5F5F5F5F": {"isa":"PBXFileReference","explicitFileType":"wrapper.app-extension","includeInIndex":"0","path":"Widget.appex","sourceTree":"BUILT_PRODUCTS_DIR"},
+    "576964676574425F5F5F5F5F": {"isa":"PBXBuildFile","fileRef":"5352435F5F5F5F5F5F5F5F5F"},
+    "576964676574535F5F5F5F5F": {"isa":"PBXSourcesBuildPhase","buildActionMask":"2147483647","files":["576964676574425F5F5F5F5F"],"runOnlyForDeploymentPostprocessing":"0"},
+    "576964676574435F5F5F5F5F": {"isa":"XCBuildConfiguration","name":"Release","buildSettings":{"PRODUCT_NAME":"Widget","PRODUCT_BUNDLE_IDENTIFIER":"com.tick.tick.TickWidget","OTHER_LDFLAGS":"-framework Foundation","INFOPLIST_KEY_NSExtensionPointIdentifier":"com.apple.widgetkit-extension"}},
+    "576964676574434C5F5F5F5F": {"isa":"XCConfigurationList","buildConfigurations":["576964676574435F5F5F5F5F"],"defaultConfigurationIsVisible":"0","defaultConfigurationName":"Release"},
+    "5769646765745F5F5F5F5F5F": {"isa":"PBXNativeTarget","name":"Widget","productName":"Widget","productReference":"576964676574505F5F5F5F5F","productType":"com.apple.product-type.app-extension","buildPhases":["576964676574535F5F5F5F5F"],"buildRules":[],"dependencies":[],"buildConfigurationList":"576964676574434C5F5F5F5F"},
+    "50475F5F5F5F5F5F5F5F5F5F": {"isa":"PBXGroup","children":["417070505F5F5F5F5F5F5F5F","576964676574505F5F5F5F5F"],"name":"Products","sourceTree":"<group>"},
+    "475F5F5F5F5F5F5F5F5F5F5F": {"isa":"PBXGroup","children":["5352435F5F5F5F5F5F5F5F5F","50475F5F5F5F5F5F5F5F5F5F"],"sourceTree":"<group>"},
+    "50435F5F5F5F5F5F5F5F5F5F": {"isa":"XCBuildConfiguration","name":"Release","buildSettings":{"SDKROOT":"iphoneos","IPHONEOS_DEPLOYMENT_TARGET":"17.0","TARGETED_DEVICE_FAMILY":"1","CODE_SIGN_STYLE":"Automatic","DEVELOPMENT_TEAM":"5UJ3295WLW","CODE_SIGN_ENTITLEMENTS":"stub.entitlements","GENERATE_INFOPLIST_FILE":"YES","MARKETING_VERSION":"1","CURRENT_PROJECT_VERSION":"1"}},
+    "50434C5F5F5F5F5F5F5F5F5F": {"isa":"XCConfigurationList","buildConfigurations":["50435F5F5F5F5F5F5F5F5F5F"],"defaultConfigurationIsVisible":"0","defaultConfigurationName":"Release"},
+    "524F4F545F5F5F5F5F5F5F5F": {"isa":"PBXProject","attributes":{"LastUpgradeCheck":"2700"},"compatibilityVersion":"Xcode 14.0","mainGroup":"475F5F5F5F5F5F5F5F5F5F5F","productRefGroup":"50475F5F5F5F5F5F5F5F5F5F","projectDirPath":"","projectRoot":"","targets":["4170705F5F5F5F5F5F5F5F5F","5769646765745F5F5F5F5F5F"],"buildConfigurationList":"50434C5F5F5F5F5F5F5F5F5F"}
+  }
+}

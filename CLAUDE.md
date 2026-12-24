@@ -65,6 +65,7 @@ server/
 └── migrations/     001_auth.sql, 002_app.sql
 public/             PWA 매니페스트, 아이콘, index.html
 scripts/check-web-bundle.mjs   웹 번들에 비밀값이 섞였는지 검사
+scripts/ios-refresh/           iPhone 앱이 만료되기 전에 다시 설치하는 Mac 작업
 neon.ts             Neon Function과 Realtime 설정
 vercel.json         웹 빌드, /api 프록시, 캐시 헤더
 workbox-config.js   서비스 워커 설정
@@ -126,7 +127,9 @@ npx expo-doctor
 - 패키지는 `npx expo install`로 설치한다.
 - 테스트는 대상 옆 `__tests__/`에 둔다. 화면 테스트는 `src/list/__tests__/`에 두고 `src/app` 안에는 두지 않는다.
 - 색 · 글자 · 간격은 `src/theme/tokens.ts`에서만 가져온다(위젯 파일만 예외).
-- iPhone 설치: `npx expo run:ios --device --configuration Release`(무료 Apple ID는 7일마다 다시)
+- `.env.local`은 production 서버를 가리킨다. 시험용 서버로 개발할 때는 명령 앞에 dev 주소를 붙인다(`EXPO_PUBLIC_API_URL=… EXPO_PUBLIC_REALTIME_URL=… npm run web`).
+- iPhone 새 버전 설치: `npx expo run:ios --device --configuration Release --output build` 뒤에 `scripts/ios-refresh/refresh.sh save build/Tick.app <기기>`. `save`를 빠뜨리면 자동 재설치가 예전 버전을 다시 설치한다.
+- 자동 재설치(`scripts/ios-refresh/`): 무료 Apple ID의 7일 만료 전에 launchd 작업 `com.tick.refresh`가 1시간마다 확인해 다시 서명하고 설치한다. 테스트는 `node --test scripts/ios-refresh/refresh.test.mjs`.
 
 ---
 
