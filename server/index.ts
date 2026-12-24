@@ -9,6 +9,7 @@ export default createApp({
   authHandler: auth.handler,
   seal: createSeal(env('NEON_REALTIME_SECRET'), env('DATABASE_URL')),
   webOrigin: env('WEB_ORIGIN'),
+  proxySecret: env('PROXY_SECRET'),
 });
 
 function env(name: string) {

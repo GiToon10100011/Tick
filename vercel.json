@@ -3,13 +3,22 @@
   "framework": null,
   "buildCommand": "expo export -p web && workbox generateSW workbox-config.js",
   "outputDirectory": "dist",
-  "rewrites": [
+  "routes": [
     {
-      "source": "/api/:path*",
-      "destination": "https://br-mute-glitter-bibg83ki-tickapi.compute.c-5.ap-southeast-1.aws.neon.tech/api/:path*"
-    },
-    { "source": "/(.*)", "destination": "/index.html" }
+      "src": "/api/(.*)",
+      "dest": "https://br-mute-glitter-bibg83ki-tickapi.compute.c-5.ap-southeast-1.aws.neon.tech/api/$1",
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": { "key": "x-tick-proxy" },
+          "args": "$PROXY_SECRET",
+          "env": ["PROXY_SECRET"]
+        }
+      ]
+    }
   ],
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
   "headers": [
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
     { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }

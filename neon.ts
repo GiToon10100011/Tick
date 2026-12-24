@@ -13,6 +13,7 @@ export default defineConfig({
         BETTER_AUTH_URL: secret(process.env.BETTER_AUTH_URL),
         NEON_REALTIME_SECRET: secret(process.env.NEON_REALTIME_SECRET),
         WEB_ORIGIN: secret(process.env.WEB_ORIGIN),
+        PROXY_SECRET: secret(process.env.PROXY_SECRET),
         ALLOW_SIGN_UP: secret(process.env.ALLOW_SIGN_UP),
       },
     },

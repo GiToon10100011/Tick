@@ -1,3 +1,5 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+
 import type { SealedLiveQuery } from '@neon/realtime/client';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -14,6 +16,8 @@ export interface AppDeps {
   authHandler(request: Request): Promise<Response>;
   seal(userId: string): Promise<SealedLiveQuery<unknown>[]>;
   webOrigin: string;
+  /** Vercel이 /api 요청에 붙이는 비밀값 */
+  proxySecret: string;
 }
 
 const MAX_OP_BYTES = 256 * 1024;
@@ -24,7 +28,18 @@ export const ITEMS_SQL = `select id, user_id, text, kind, category_id, is_archiv
 export const CATEGORIES_SQL = `select id, user_id, name, position, created_at
   from public.categories where user_id = $1::uuid`;
 
-export function createApp({ db, getUserId, authHandler, seal, webOrigin }: AppDeps) {
+/** 로그인 제한이 접속자를 구분할 때 쓴다. 이 파일만 값을 정한다. */
+export const CLIENT_IP_HEADER = 'x-tick-client-ip';
+const PROXY_HEADER = 'x-tick-proxy';
+
+export function createApp({
+  db,
+  getUserId,
+  authHandler,
+  seal,
+  webOrigin,
+  proxySecret,
+}: AppDeps) {
   const app = new Hono<{ Variables: { userId: string } }>();
 
   app.use(async (c, next) => {
@@ -40,7 +55,7 @@ export function createApp({ db, getUserId, authHandler, seal, webOrigin }: AppDe
     }),
   );
 
-  app.all('/api/auth/*', (c) => authHandler(c.req.raw));
+  app.all('/api/auth/*', (c) => authHandler(withClientIp(c.req.raw, proxySecret)));
 
   // 여기부터는 로그인이 필요하다. 기기에 남은 다른 계정의 작업이 섞이지 않도록 사용자도 맞춰 본다.
   app.use('/api/*', async (c, next) => {
@@ -90,4 +105,24 @@ export function createApp({ db, getUserId, authHandler, seal, webOrigin }: AppDe
   });
 
   return app;
+}
+
+/**
+ * Vercel을 거치면 Function에는 Vercel의 IP만 보여서 모두가 로그인 제한 하나를 나눠 쓰게 된다.
+ * 비밀값으로 Vercel이 보낸 것을 확인했을 때만 Vercel이 적어 준 방문자 IP를 넘긴다.
+ */
+function withClientIp(request: Request, proxySecret: string) {
+  const headers = new Headers(request.headers);
+  const visitor = headers.get('x-real-ip');
+  const trusted = sameSecret(headers.get(PROXY_HEADER) ?? '', proxySecret);
+  headers.delete(PROXY_HEADER);
+  headers.delete(CLIENT_IP_HEADER);
+  if (trusted && visitor !== null) headers.set(CLIENT_IP_HEADER, visitor);
+  return new Request(request, { headers });
+}
+
+/** 걸린 시간으로 비밀값을 짐작할 수 없게 비교한다. 해시는 길이를 맞추려고 쓴다. */
+function sameSecret(given: string, expected: string) {
+  const digest = (value: string) => createHash('sha256').update(value).digest();
+  return timingSafeEqual(digest(given), digest(expected));
 }

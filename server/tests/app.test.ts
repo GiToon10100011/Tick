@@ -20,6 +20,7 @@ import {
 } from './helpers.ts';
 
 const WEB = 'http://localhost:8081';
+const PROXY = 'proxy-secret';
 
 describe('API', () => {
   let db: PGlite;
@@ -41,6 +42,7 @@ describe('API', () => {
       authHandler: async () => new Response('better-auth'),
       seal: async (userId) => [{ capability: `sealed:${userId}` } as SealedLiveQuery<unknown>],
       webOrigin: WEB,
+      proxySecret: PROXY,
       ...changes,
     });
   }
@@ -195,6 +197,29 @@ describe('API', () => {
     assert.equal(await response.text(), 'POST /api/auth/sign-in/email 본문');
     assert.deepEqual(response.headers.getSetCookie(), ['token=1; HttpOnly', 'cache=2; HttpOnly']);
     assert.equal(response.headers.get('Access-Control-Allow-Origin'), WEB);
+  });
+
+  test('Vercel을 거친 인증 요청만 방문자 IP를 넘긴다', async () => {
+    const seen = async (headers: Record<string, string>) => {
+      let passed = new Headers();
+      const authHandler = async (request: Request) => {
+        passed = request.headers;
+        return new Response('ok');
+      };
+      await api({ authHandler }).request('/api/auth/sign-in/email', post('본문', headers));
+      assert.equal(passed.get('X-Tick-Proxy'), null, '비밀값은 넘기지 않는다');
+      return passed.get('X-Tick-Client-IP');
+    };
+    const visitor = { 'X-Real-IP': '203.0.113.7' };
+    const forged = { 'X-Tick-Client-IP': '198.51.100.9' };
+
+    assert.equal(await seen({ ...visitor, 'X-Tick-Proxy': PROXY }), '203.0.113.7');
+    assert.equal(await seen({ ...visitor, ...forged, 'X-Tick-Proxy': PROXY }), '203.0.113.7');
+    // Function 주소로 바로 들어온 요청은 IP를 꾸며 낼 수 있으므로 믿지 않는다.
+    assert.equal(await seen({ ...visitor, ...forged }), null);
+    assert.equal(await seen({ ...visitor, ...forged, 'X-Tick-Proxy': `${PROXY}x` }), null);
+    assert.equal(await seen({ ...visitor, 'X-Tick-Proxy': '' }), null);
+    assert.equal(await seen({ ...forged, 'X-Tick-Proxy': PROXY }), null);
   });
 
   test('웹 앱 주소에만 쿠키와 X-Tick-User를 허용한다', async () => {
