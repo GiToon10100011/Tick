@@ -49,6 +49,18 @@ test('focus를 켜면 실행 취소 버튼으로 초점을 옮긴다', async () 
   expect(send).toHaveBeenCalledWith(expect.anything(), 'focus');
 });
 
+test('초점을 옮길 알림은 서서히 나타나지 않는다', async () => {
+  const entering = (message: string) => screen.getByText(message).parent?.props.entering;
+  await show('완료했어요', jest.fn());
+  expect(entering('완료했어요')).toBeDefined();
+  await act(() => useSnackbar.getState().hide());
+
+  await act(() =>
+    useSnackbar.getState().show('삭제했어요', { label: '실행 취소', onPress: jest.fn(), focus: true }),
+  );
+  expect(entering('삭제했어요')).toBeUndefined();
+});
+
 test('동작을 누르면 한 번 실행하고 닫는다', async () => {
   const undo = jest.fn();
   await show('완료했어요', undo);

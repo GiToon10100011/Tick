@@ -71,7 +71,8 @@ export function Snackbar() {
     <View style={styles.anchor}>
       {message !== null && (
         <Animated.View
-          entering={FadeIn.duration(150)}
+          // 웹은 서서히 나타날 요소를 숨긴 채로 붙여서 그 안의 버튼이 초점을 받지 못한다.
+          entering={action?.focus ? undefined : FadeIn.duration(150)}
           exiting={FadeOut.duration(150)}
           aria-live="polite"
           style={[styles.bar, { backgroundColor: colors.surface, borderColor: colors.hairline }]}
