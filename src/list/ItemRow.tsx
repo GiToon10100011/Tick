@@ -1,7 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useRef, useState } from 'react';
 import { Platform, Pressable, type PressableProps, StyleSheet, View } from 'react-native';
-import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -17,6 +16,8 @@ import { AppText } from '@/ui/AppText';
 import { IconButton } from '@/ui/IconButton';
 import { useFocusRing } from '@/ui/useFocusRing';
 import { useReveal } from '@/ui/useReveal';
+
+import { SwipeToDelete } from './SwipeToDelete';
 
 const FADE_MS = 200;
 const ICON = 20;
@@ -119,23 +120,9 @@ export function ItemRow({ item, categoryName, onArchive, onDelete, onOpen }: Pro
 
   if (Platform.OS === 'web') return row;
   return (
-    <ReanimatedSwipeable
-      testID="item-swipe"
-      friction={1.5}
-      overshootRight={false}
-      childrenContainerStyle={{ backgroundColor: colors.bg }}
-      renderRightActions={() => (
-        // 화면을 읽어 주는 기능에는 본문 버튼의 '삭제' 동작이 있다.
-        <View aria-hidden style={[styles.action, { backgroundColor: colors.surface }]}>
-          <AppText role="ui" color="title">
-            삭제
-          </AppText>
-        </View>
-      )}
-      onSwipeableOpen={remove}
-    >
+    <SwipeToDelete onRelease={() => clearTimeout(archiving.current)} onDelete={() => onDelete(item)}>
       {row}
-    </ReanimatedSwipeable>
+    </SwipeToDelete>
   );
 }
 
@@ -218,7 +205,6 @@ const styles = StyleSheet.create({
     right: 0,
     top: ICON_TOP,
   },
-  action: { alignItems: 'center', justifyContent: 'center', width: 96 },
   rule: {
     bottom: 0,
     height: 1,

@@ -1,6 +1,7 @@
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { FlatList } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
 import Home from '@/app/index';
 import { useUi } from '@/compose/uiStore';
@@ -11,7 +12,11 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 jest.mock('expo-crypto', () => ({ randomUUID: () => require('node:crypto').randomUUID() }));
-jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn(() => Promise.resolve()) }));
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn(() => Promise.resolve()),
+  ImpactFeedbackStyle: { Light: 'light' },
+  selectionAsync: jest.fn(() => Promise.resolve()),
+}));
 jest.mock('react-native-safe-area-context', () =>
   require('react-native-safe-area-context/jest/mock').default,
 );
@@ -65,7 +70,14 @@ test('연달아 완료하면 마지막 항목만 되돌린다', async () => {
 test('지운 항목을 실행 취소로 되살린다', async () => {
   const { id } = add('여권 사진 찾기');
   await open();
-  await fireEvent(screen.getByTestId('item-swipe'), 'swipeableOpen', 'left');
+  await act(async () =>
+    fireGestureHandler(getByGestureTestId('item-swipe'), [
+      { translationX: 0 },
+      { translationX: -200 },
+      { translationX: -200 },
+    ]),
+  );
+  await act(async () => jest.advanceTimersByTime(200));
   expect(screen.queryByText('여권 사진 찾기')).toBeNull();
   expect(screen.getByText('삭제했어요')).toBeOnTheScreen();
 

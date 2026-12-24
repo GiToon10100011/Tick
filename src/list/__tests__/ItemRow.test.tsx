@@ -1,11 +1,17 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
 import type { ReactElement } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 
 import type { Item } from '@/data/types';
 import { ItemRow } from '../ItemRow';
 
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn(() => Promise.resolve()),
+  ImpactFeedbackStyle: { Light: 'light' },
+}));
 const mockReducedMotion = jest.fn(() => false);
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
@@ -31,6 +37,7 @@ const checkbox = () => screen.getByRole('checkbox', { name: '여권 사진 찾�
 
 beforeEach(() => {
   jest.useFakeTimers();
+  jest.mocked(Haptics.impactAsync).mockClear();
   mockReducedMotion.mockReturnValue(false);
 });
 afterEach(() => jest.useRealTimers());
@@ -124,12 +131,123 @@ const deleteByVoiceOver = () =>
     nativeEvent: { actionName: 'delete' },
   });
 
-test('왼쪽으로 끝까지 밀면 지운다', async () => {
+/** 줄에 손가락을 대고 민다. 값은 손가락이 움직인 거리이고, 왼쪽이 음수다. */
+async function startSwipe() {
+  const swipe = createGestureController('item-swipe');
+  let x = 0;
+  await act(async () => {
+    swipe.begin();
+    swipe.activate({ translationX: 0 });
+  });
+  // 제스처는 queueMicrotask로 화면 쪽 함수를 부르는데 가짜 타이머가 이것도 붙잡는다. 시간은 그대로 두고 비운다.
+  const flush = () => jest.advanceTimersByTime(0);
+  return {
+    to: (translationX: number) =>
+      act(async () => {
+        x = translationX;
+        swipe.update({ translationX });
+        flush();
+      }),
+    release: (velocityX = 0) =>
+      act(async () => {
+        swipe.end({ translationX: x, velocityX });
+        flush();
+      }),
+  };
+}
+
+const vibrate = jest.mocked(Haptics.impactAsync);
+
+test('끝까지 밀고 놓으면 줄이 접힌 뒤에 지운다', async () => {
   const onDelete = jest.fn();
   await renderRow(<ItemRow item={todo} onArchive={() => {}} onOpen={() => {}} onDelete={onDelete} />);
-  await fireEvent(screen.getByTestId('item-swipe'), 'swipeableOpen', 'left');
+  const swipe = await startSwipe();
+  await swipe.to(-200);
+  await swipe.release();
+  expect(onDelete).not.toHaveBeenCalled();
+
+  await act(async () => jest.advanceTimersByTime(200));
   expect(onDelete).toHaveBeenCalledTimes(1);
   expect(onDelete).toHaveBeenCalledWith(todo);
+});
+
+test('조금 밀고 놓으면 빠르게 튕겨도 지우지 않는다', async () => {
+  const onDelete = jest.fn();
+  await renderRow(<ItemRow item={todo} onArchive={() => {}} onOpen={() => {}} onDelete={onDelete} />);
+  const swipe = await startSwipe();
+  await swipe.to(-100);
+  await swipe.release(-3000);
+  await act(async () => jest.advanceTimersByTime(1000));
+  expect(onDelete).not.toHaveBeenCalled();
+  expect(vibrate).not.toHaveBeenCalled();
+});
+
+test('놓으면 지워지는 지점을 넘을 때마다 한 번씩 진동한다', async () => {
+  await renderRow(<ItemRow item={todo} onArchive={() => {}} onOpen={() => {}} onDelete={() => {}} />);
+  const swipe = await startSwipe();
+  await swipe.to(-100);
+  expect(vibrate).not.toHaveBeenCalled();
+  await swipe.to(-140);
+  expect(vibrate).toHaveBeenCalledTimes(1);
+
+  // 손가락이 조금 떨리는 정도로는 다시 진동하지 않는다.
+  await swipe.to(-128);
+  await swipe.to(-200);
+  expect(vibrate).toHaveBeenCalledTimes(1);
+
+  await swipe.to(-60);
+  await swipe.to(-200);
+  expect(vibrate).toHaveBeenCalledTimes(2);
+});
+
+test('넘었다가 되돌려서 놓으면 지우지 않는다', async () => {
+  const onDelete = jest.fn();
+  await renderRow(<ItemRow item={todo} onArchive={() => {}} onOpen={() => {}} onDelete={onDelete} />);
+  const swipe = await startSwipe();
+  await swipe.to(-200);
+  await swipe.to(-60);
+  await swipe.release();
+  await act(async () => jest.advanceTimersByTime(1000));
+  expect(onDelete).not.toHaveBeenCalled();
+});
+
+test('동작 줄이기를 켰으면 놓자마자 지운다', async () => {
+  mockReducedMotion.mockReturnValue(true);
+  const onDelete = jest.fn();
+  await renderRow(<ItemRow item={todo} onArchive={() => {}} onOpen={() => {}} onDelete={onDelete} />);
+  const swipe = await startSwipe();
+  await swipe.to(-200);
+  await swipe.release();
+  expect(onDelete).toHaveBeenCalledTimes(1);
+  await act(async () => jest.advanceTimersByTime(1000));
+  expect(onDelete).toHaveBeenCalledTimes(1);
+});
+
+test('줄이 접히는 동안 화면을 떠나도 지운다', async () => {
+  const onDelete = jest.fn();
+  const { unmount } = await renderRow(
+    <ItemRow item={todo} onArchive={() => {}} onOpen={() => {}} onDelete={onDelete} />,
+  );
+  const swipe = await startSwipe();
+  await swipe.to(-200);
+  await swipe.release();
+  await unmount();
+  jest.advanceTimersByTime(200);
+  expect(onDelete).toHaveBeenCalledTimes(1);
+});
+
+test('완료로 사라지는 중에 밀어서 지우면 완료하지 않는다', async () => {
+  const onArchive = jest.fn();
+  const onDelete = jest.fn();
+  await renderRow(<ItemRow item={todo} onArchive={onArchive} onOpen={() => {}} onDelete={onDelete} />);
+  await fireEvent.press(checkbox());
+  await act(async () => jest.advanceTimersByTime(100));
+  const swipe = await startSwipe();
+  await swipe.to(-200);
+  await swipe.release();
+  await act(async () => jest.advanceTimersByTime(1000));
+  expect(onArchive).not.toHaveBeenCalled();
+  expect(onDelete).toHaveBeenCalledTimes(1);
 });
 
 test('VoiceOver 동작으로 지울 수 있다', async () => {
