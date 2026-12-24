@@ -1,5 +1,6 @@
-import { HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, Rectangle, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
+  accessibilityLabel,
   containerBackground,
   font,
   foregroundStyle,
@@ -18,16 +19,16 @@ function TodoWidgetView(props: TodoWidgetProps, environment: WidgetEnvironment) 
   const bg = dark ? '#171719' : '#fafbfc';
   const title = dark ? '#fafbfc' : '#292c3d';
   const secondary = dark ? '#a3a5ae' : '#686a76';
-  const items = props.items ?? [];
-  const total = props.total ?? 0;
+  const hairline = dark ? '#2c2d31' : '#e5e8ec';
   const small = environment.widgetFamily === 'systemSmall';
-  const shown = items.slice(0, small ? 3 : 5);
+  const shown = (props.items ?? []).slice(0, small ? 3 : 5);
+  const hidden = (props.total ?? 0) - shown.length;
 
   return (
     <VStack
       alignment="leading"
-      // 중간 크기는 여섯 줄이 들어가야 해서 간격을 줄인다. 넘치면 글이 위젯 여백까지 밀려난다.
-      spacing={small ? 6 : 4}
+      // 중간 크기는 머리줄까지 여섯 줄이 들어가야 해서 간격을 줄인다. 넘치면 글이 위젯 여백까지 밀려난다.
+      spacing={small ? 7 : 2}
       modifiers={[
         frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'topLeading' }),
         containerBackground(bg, 'widget'),
@@ -38,20 +39,31 @@ function TodoWidgetView(props: TodoWidgetProps, environment: WidgetEnvironment) 
           할 일
         </Text>
         <Spacer />
-        <Text modifiers={[font({ size: 13, weight: 'medium' }), foregroundStyle(secondary)]}>
-          {total > 0 ? String(total) : ''}
-        </Text>
+        {hidden > 0 ? (
+          <Text
+            modifiers={[
+              font({ size: 13, weight: 'medium' }),
+              foregroundStyle(secondary),
+              accessibilityLabel(`${hidden}개 더 있음`),
+            ]}>
+            {`+${hidden}`}
+          </Text>
+        ) : null}
       </HStack>
       {shown.length === 0 ? (
         <Text modifiers={[font({ size: 14 }), foregroundStyle(title)]}>남은 할 일이 없어요</Text>
       ) : (
-        shown.map((text, index) => (
+        shown.flatMap((text, index) => [
+          <Rectangle
+            key={`rule-${index}`}
+            modifiers={[frame({ height: 1 }), foregroundStyle(hairline)]}
+          />,
           <Text
-            key={String(index)}
+            key={`item-${index}`}
             modifiers={[font({ size: 14 }), foregroundStyle(title), lineLimit(1)]}>
             {text}
-          </Text>
-        ))
+          </Text>,
+        ])
       )}
     </VStack>
   );

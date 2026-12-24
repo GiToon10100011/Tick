@@ -20,6 +20,29 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 jest.mock('expo-crypto', () => ({ randomUUID: () => require('node:crypto').randomUUID() }));
 const mockAuth = { check: jest.fn(), signIn: jest.fn(), signUp: jest.fn(), signOut: jest.fn() };
 jest.mock('../authClient', () => ({ getAuth: () => mockAuth }));
+const mockQuickActions = {
+  pending: null as string | null,
+  listeners: new Set<() => void>(),
+  /** iOS가 앱에 동작을 넘기는 순간. */
+  press(action: string) {
+    mockQuickActions.pending = action;
+    mockQuickActions.listeners.forEach((listener) => listener());
+  },
+  async take() {
+    const action = mockQuickActions.pending;
+    mockQuickActions.pending = null;
+    return action;
+  },
+  addListener(_event: string, listener: () => void) {
+    mockQuickActions.listeners.add(listener);
+    return { remove: () => mockQuickActions.listeners.delete(listener) };
+  },
+};
+jest.mock('../../../modules/quick-actions', () => ({
+  get quickActions() {
+    return mockQuickActions;
+  },
+}));
 jest.mock('@/data/connect', () => ({
   connect: () =>
     require('@/data/dataStore').connectSync(() => ({
@@ -37,6 +60,8 @@ beforeEach(async () => {
   mockAuth.check.mockResolvedValue({ reachable: true, user: null });
   mockAuth.signIn.mockResolvedValue(u1);
   mockAuth.signOut.mockResolvedValue(undefined);
+  mockQuickActions.pending = null;
+  mockQuickActions.listeners.clear();
   useData.getState().close();
   useUi.setState(useUi.getInitialState(), true);
   await AsyncStorage.clear();
@@ -198,6 +223,33 @@ describe('tick://compose 링크', () => {
     } finally {
       jest.mocked(AsyncStorage.getItem).mockImplementation(real);
     }
+  });
+});
+
+describe('아이콘을 길게 눌러 여는 빠른 동작', () => {
+  test('앱이 꺼진 상태에서 고르면 켜진 뒤에 연다', async () => {
+    await rememberLastUser();
+    mockQuickActions.pending = 'memo';
+
+    const app = await openApp();
+
+    expect(await screen.findByLabelText('메모 남기기…')).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/');
+    expect(useUi.getState()).toMatchObject({ mode: 'memo', focusToken: 1 });
+  });
+
+  test('앱을 쓰는 중에 고르면 다른 화면에 있어도 홈에서 연다', async () => {
+    await rememberLastUser();
+    const app = await openApp('/settings');
+    await screen.findByRole('header', { name: '설정' });
+
+    await act(async () => mockQuickActions.press('memo'));
+    expect(await screen.findByLabelText('메모 남기기…')).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/');
+
+    await act(async () => mockQuickActions.press('todo'));
+    expect(await screen.findByLabelText('할 일 추가…')).toBeOnTheScreen();
+    expect(useUi.getState()).toMatchObject({ mode: 'todo', focusToken: 2 });
   });
 });
 

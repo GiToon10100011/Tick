@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useAuth } from '@/auth/authStore';
 import { useSession } from '@/auth/useSession';
 import { useUi } from '@/compose/uiStore';
+import { useQuickActions } from '@/compose/useQuickActions';
 import { connect } from '@/data/connect';
 import { useShortcuts } from '@/desktop/useShortcuts';
 import { registerServiceWorker } from '@/pwa/registerServiceWorker';
@@ -70,6 +71,8 @@ function App({ fontsReady }: { fontsReady: boolean }) {
   }, [ready]);
 
   useShortcuts();
+  // 화면이 그려진 뒤라야 이동할 수 있다.
+  useQuickActions(ready && !session.failed);
 
   if (!ready) return null;
 

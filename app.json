@@ -10,7 +10,21 @@
     "ios": {
       "bundleIdentifier": "com.tick.tick.dev",
       "appleTeamId": "5UJ3295WLW",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "UIApplicationShortcutItems": [
+          {
+            "UIApplicationShortcutItemType": "todo",
+            "UIApplicationShortcutItemTitle": "새 할 일",
+            "UIApplicationShortcutItemIconSymbolName": "checkmark.circle"
+          },
+          {
+            "UIApplicationShortcutItemType": "memo",
+            "UIApplicationShortcutItemTitle": "새 메모",
+            "UIApplicationShortcutItemIconSymbolName": "square.and.pencil"
+          }
+        ]
+      }
     },
     "web": {
       "bundler": "metro",
@@ -20,7 +34,18 @@
     "plugins": [
       ["expo-router", { "asyncRoutes": { "web": false } }],
       "expo-font",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#fafbfc",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "dark": {
+            "backgroundColor": "#171719",
+            "image": "./assets/splash-icon-dark.png"
+          }
+        }
+      ],
       "expo-secure-store",
       "expo-web-browser",
       "expo-asset",
