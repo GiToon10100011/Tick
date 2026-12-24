@@ -1,7 +1,7 @@
 # Tick — CLAUDE.md
 
 > 이 파일은 Claude Code가 프로젝트 컨텍스트를 즉시 파악하기 위한 문서입니다.
-> **마지막 업데이트: 2026-04-09**
+> **마지막 업데이트: 2026-12-24**
 
 ---
 
@@ -10,230 +10,170 @@
 | 항목 | 내용 |
 |------|------|
 | 앱 이름 | **Tick** |
-| 설명 | 경량 크로스플랫폼 Todo 앱 |
-| 플랫폼 | iOS · macOS · Windows (Flutter 단일 코드베이스) |
-| 백엔드 | Supabase (Auth + PostgreSQL + Realtime) |
-| 상태관리 | flutter_riverpod ^2.6.1 |
-| Flutter | 3.41.6 stable / Dart 3.11.4 |
+| 설명 | 할 일과 짧은 메모를 한곳에 적는 개인용 앱(사용자 한 명) |
+| 플랫폼 | iPhone은 Expo 네이티브 앱, Mac · Windows는 PWA |
+| 앱 | Expo SDK 58, Expo Router, TypeScript strict, Zustand + AsyncStorage |
+| 서버 | Neon Functions(Hono) + 자체 운영 Better Auth |
+| 데이터 | Neon Postgres + Neon Realtime(beta, 변경 신호 전용) |
+| 웹 배포 | Vercel 프로젝트 `tick`, <https://tick-puce.vercel.app> |
 
-**PRD 전문**: `docs/todo_app_plan_v2.md`
+- 기획안: `docs/superpowers/specs/2026-12-22-tick-v3-expo-design.md`
+- 구현 계획: `docs/superpowers/plans/2026-12-22-tick-v3-expo.md`
+- 디자인 시스템: `docs/design.md`
+- 설치 방법: `docs/install-guide.md`
+- 이전 Flutter 앱: git 태그 `flutter-final`
 
 ---
 
 ## 핵심 컨셉
 
-- Todo 완료 시 메인 뷰에서 즉시 사라짐 → 아카이브로 이동 (삭제 아님)
-- 날짜만 표시 (`M월 D일`, 올해 아니면 연도 포함)
-- 체크 시 200ms 페이드아웃 + 2초 Undo 스낵바
-- 강조색: `#5ECFB1` (파스텔 민트), Material 3
+- 한 화면에 할 일과 메모가 함께 있고, 입력창의 모드로 무엇을 쓸지 정한다.
+  - 데스크톱: `⌘ /`(Windows `Ctrl /`)로 전환, 글을 쓰지 않을 때 `T` · `M`, `⌘ K`로 카테고리
+  - iPhone: 입력창을 옆으로 밀거나 모드 버튼, 앱 아이콘 빠른 동작, 잠금 화면 위젯, `tick://compose?mode=todo|memo`
+- 모든 글은 `전체`에 보이고, 항목마다 카테고리는 하나까지 붙인다.
+- 완료한 할 일과 보관한 메모는 아카이브로 간다(삭제 아님). 200ms 페이드아웃, 실행 취소 3초.
+- 오프라인에서 쓰고 고칠 수 있다. 연결되면 자동으로 맞춘다.
 
 ---
 
 ## 파일 구조
 
 ```
-lib/
-├── main.dart                          # 앱 진입점, Hive/Supabase 초기화, AuthGate, AppShell
-├── core/
-│   ├── env.dart                       # --dart-define 환경변수 (SUPABASE_URL, SUPABASE_ANON_KEY)
-│   ├── supabase_client.dart           # supabase getter
-│   └── theme.dart                     # kMint 테마, 라이트/다크
-├── models/
-│   └── todo_item.dart                 # TodoItem, fromMap/toMap, 날짜 포맷
-├── repositories/
-│   ├── todo_repository.dart           # abstract interface
-│   ├── supabase_todo_repo.dart        # REST 초기 fetch + onPostgresChanges Realtime + 오프라인 큐
-│   └── local_queue_repo.dart          # Hive 기반 오프라인 작업 큐
-├── providers/
-│   ├── auth_provider.dart             # authStateProvider, currentUserProvider
-│   ├── todo_provider.dart             # todoRepositoryProvider, activeTodosProvider, archivedTodosProvider
-│   └── connectivity_provider.dart    # connectivityProvider, isOnlineProvider
-├── screens/
-│   ├── auth/
-│   │   ├── login_screen.dart          # 이메일 + Google 로그인
-│   │   └── signup_screen.dart         # 이메일 회원가입 (이메일 인증 없음)
-│   ├── main_screen.dart               # 미완료 Todo 목록 + 하단 추가 입력창 + Undo 스낵바
-│   ├── archive_screen.dart            # 완료 목록, 스와이프 삭제, trailing 복구 버튼
-│   └── settings_screen.dart          # 계정 이메일, 로그아웃
-└── widgets/
-    └── todo_tile.dart                 # 체크박스 + 페이드아웃 애니메이션
-ios/
-├── scripts/decode_dart_defines.sh     # --dart-define → DartDefines.xcconfig 디코딩 스크립트
-├── Flutter/
-│   ├── Debug.xcconfig                 # DartDefines.xcconfig include 포함
-│   ├── Release.xcconfig               # DartDefines.xcconfig include 포함
-│   └── DartDefines.xcconfig           # 빌드 시 자동 생성 (gitignore됨)
-├── Runner/Info.plist                  # $(GOOGLE_IOS_CLIENT_ID) 변수 참조
-└── TickWidget/                        # WidgetKit Extension (Swift)
-    ├── TickWidget.swift               # TimelineProvider + SwiftUI View (Small/Medium)
-    ├── TickWidgetBundle.swift         # @main 진입점
-    ├── TickWidgetControl.swift        # Control Widget (Xcode 자동생성 보일러플레이트)
-    └── TickWidgetLiveActivity.swift   # Live Activity (Xcode 자동생성 보일러플레이트)
-supabase/
-└── migrations/001_init.sql            # todos 테이블, RLS, Realtime 설정
-changelog/                             # 날짜별 작업 변경 내역
+src/
+├── app/            화면(Expo Router): index, archive, settings, item/[id], compose(딥링크), (auth)/
+├── auth/           로그인 상태, Better Auth 클라이언트, 로그인 화면 부품
+├── categories/     카테고리 막대 · 시트 · 관리
+├── compose/        입력창, 모드 규칙, 기기 설정 저장(uiStore), 빠른 동작
+├── data/           저장소(dataStore), 보낼 변경 목록(outbox), 동기화(syncEngine), 서버 호출(remote), 변경 신호(live)
+├── desktop/        단축키, 사이드바, 넓은 화면 판정
+├── list/           목록, 줄, 정렬, 종류 거르기
+├── pwa/            서비스 워커 등록, 창 하나만 쓰기(WindowGate)
+├── theme/          색 · 글자 · 간격 토큰, 글꼴, 라이트/다크
+├── ui/             공용 부품
+└── widgets/        iPhone 위젯(expo-widgets)과 위젯에 데이터 보내기
+modules/quick-actions/   앱 아이콘 빠른 동작을 받는 로컬 Expo 모듈
+server/
+├── index.ts        Neon Function 진입점
+├── app.ts          경로, CORS, 방문자 IP 확인
+├── auth.ts         Better Auth 설정
+├── ops.ts          변경 적용(POST /api/ops)
+├── live.ts         Realtime 봉인 쿼리(POST /api/live)
+├── migrate.ts      스키마 적용
+└── migrations/     001_auth.sql, 002_app.sql
+public/             PWA 매니페스트, 아이콘, index.html
+scripts/check-web-bundle.mjs   웹 번들에 비밀값이 섞였는지 검사
+neon.ts             Neon Function과 Realtime 설정
+vercel.json         웹 빌드, /api 프록시, 캐시 헤더
+workbox-config.js   서비스 워커 설정
 ```
+
+`ios/`는 `expo prebuild`가 만드는 폴더라 커밋하지 않는다. 네이티브 설정은 `app.json`과 `modules/`에서 바꾼다.
 
 ---
 
 ## 아키텍처
 
 ```
-UI (ConsumerWidget)
-    ↓
-Riverpod Providers
-    ↓
-SupabaseTodoRepository
-    ├── 온라인 → REST 초기 fetch + onPostgresChanges 구독 (변경 시 re-fetch)
-    └── 오프라인 → LocalQueueRepository (Hive)
-                  → 온라인 복귀 시 _flush() 자동 실행
+화면 → useData(Zustand) → 기기에 즉시 저장 + outbox에 쌓기
+                              ↓ 온라인일 때
+                    POST /api/ops → Neon Postgres
+                              ↓ 변경 신호(Realtime)
+                    다른 기기가 GET /api/snapshot으로 다시 읽기
 ```
 
-**Realtime 전략:**
-- `.stream()` 대신 REST 초기 fetch + `onPostgresChanges` 패턴
-- 초기 데이터는 항상 REST로 표시, Realtime은 변경 알림 전용
-- channel ID: `active_todos_{userId}`
-
-**인증 플로우:**
-```
-앱 시작 → AuthGate (authStateProvider 감시)
-  세션 있음 → AppShell (MainScreen + SettingsScreen NavigationBar)
-  세션 없음 → LoginScreen
-```
+- **로컬 우선**: 화면은 항상 기기에 저장된 내용을 보여 준다. 서버 응답을 기다리지 않는다.
+- **다시 보내도 안전**: 항목 ID는 기기에서 만든다. 서버는 이미 있는 ID의 추가를 무시하므로 같은 추가를 두 번 보내도 하나만 생긴다.
+- **Realtime은 신호 전용**: 내용은 REST로 읽는다. 숨겨진 창은 구독을 끊는다(무료 플랜 사용량 절약).
+- **계정 구분**: `/api/snapshot`은 `X-Tick-User`가 로그인한 사용자와 다르면 401을 돌려준다.
+- **웹은 `/api`를 Vercel이 대신 전달**한다(쿠키가 같은 사이트에 묶이도록). 네이티브는 함수 주소를 직접 부른다.
+- **로그인 횟수 제한**은 접속자 IP마다 건다. Vercel이 붙이는 `PROXY_SECRET`이 맞을 때만 전달된 IP를 믿는다.
+- **플랫폼 분리**: `x.ts`(아무 일도 안 함)와 `x.web.ts` 또는 `x.ios.ts`를 짝으로 둔다.
 
 ---
 
-## 개발 마일스톤
+## 환경변수
 
-### ✅ Phase 1 — 인증 + 기본 CRUD
-- [x] Flutter 프로젝트 셋업 (iOS/macOS/Windows)
-- [x] Supabase DB 스키마 + RLS 마이그레이션 스크립트
-- [x] 이메일/비밀번호 로그인 · 회원가입 (이메일 인증 없음)
-- [x] Google 소셜 로그인
-- [x] ~~Apple 소셜 로그인~~ → 제외 (Apple Developer 결제 필요)
-- [x] Todo 추가 / 체크(완료) / 아카이브 기본 기능
-- [x] Realtime 구독으로 다기기 동기화
+앱에 들어가는 값은 둘뿐이다. **비밀값에는 `EXPO_PUBLIC_` 접두사를 절대 붙이지 않는다**(앱에 공개된다).
 
-### ✅ Phase 2 — 오프라인 대응
-- [x] 오프라인 큐 (Hive) + 온라인 복귀 시 자동 sync
-- [x] connectivity_plus 네트워크 상태 감시
-- [x] Realtime timeout 대응 (REST+onPostgresChanges 패턴)
-- [x] iOS --dart-define → plist 환경변수 연동 (decode_dart_defines.sh)
-- [x] 아카이브 스와이프 삭제 (Dismissible) + trailing 복구 버튼
-- [x] Swift WidgetKit Extension (home_widget, App Group, Small/Medium 위젯)
+| 파일 | 키 | 쓰는 곳 |
+|------|----|---------|
+| `.env.local` | `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_REALTIME_URL` | 앱 빌드와 개발 |
+| `.env.neon-dev`, `.env.neon-prod` | `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `NEON_REALTIME_URL`, `NEON_REALTIME_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `WEB_ORIGIN`, `ALLOW_SIGN_UP`, `PROXY_SECRET` | 서버 배포와 스키마 적용 |
+| Vercel production | `EXPO_PUBLIC_REALTIME_URL`, `PROXY_SECRET` | 웹 빌드와 `/api` 프록시 |
 
-### 🔄 Phase 3 — 완성도 (진행 중)
-- [x] Undo 스낵바 (체크 후 2초, 취소 시 복구)
-- [x] Empty State UI 고도화 (elasticOut 애니메이션, 부제목)
-- [x] 다크모드 완전 검증 (Material 3 colorSchemeSeed가 라이트/다크 자동 처리)
-- [x] 플랫폼별 개인 설치 가이드 완료 (`docs/install-guide.md`)
-- [ ] 앱 아이콘 / 스플래시 스크린 (이미지 에셋 필요)
-
-### ⬜ Phase 4 — 로드맵
-- [ ] macOS 메뉴바 미니 위젯
-- [ ] Windows 시스템 트레이 배지
-- [ ] 계정 삭제 (GDPR)
-- [ ] 태그 / 카테고리
-- [ ] 반복 일정 Todo
+`.env*`는 `.env.example`만 커밋한다. `PROXY_SECRET`은 Vercel과 Neon에 같은 값을 넣는다.
 
 ---
 
-## 환경변수 (--dart-define)
-
-| 키 | 설명 |
-|----|------|
-| `SUPABASE_URL` | Supabase 프로젝트 URL |
-| `SUPABASE_ANON_KEY` | Supabase anon public key |
-| `GOOGLE_WEB_CLIENT_ID` | Google OAuth Web Client ID |
-| `GOOGLE_IOS_CLIENT_ID` | Google OAuth iOS Client ID (reversed URL scheme) |
-
-**실행 예시:**
-```bash
-flutter run \
-  --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=eyJxxx \
-  --dart-define=GOOGLE_WEB_CLIENT_ID=xxxx.apps.googleusercontent.com \
-  --dart-define=GOOGLE_IOS_CLIENT_ID=xxxx.apps.googleusercontent.com
-
-# 또는 .env 파일로 한 번에
-flutter run --dart-define-from-file=.env
-```
-
----
-
-## 플랫폼별 빌드 및 설치 가이드
-
-> App Store 등록 불필요. 개인 기기에 직접 설치해서 사용.
-
-### Windows
+## 개발과 확인
 
 ```bash
-flutter build windows \
-  --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=eyJxxx \
-  --dart-define=GOOGLE_WEB_CLIENT_ID=xxxx.apps.googleusercontent.com
+npm run web                          # 웹 개발 서버
+npm run ios                          # iOS 시뮬레이터
+npx expo prebuild -p ios --clean     # 아이콘 · 위젯 · 네이티브 모듈 · Expo 버전을 바꾼 뒤
 
-# 또는
-flutter build windows --dart-define-from-file=.env
+npm test                             # 앱 테스트(jest)
+npm run typecheck                    # 앱 타입 검사
+node --test server/tests/*.test.ts   # 서버 테스트
+npx tsc --noEmit -p server           # 서버 타입 검사
+npm run build:web                    # 웹 빌드 + 서비스 워커 + 비밀값 검사
+npx expo-doctor
 ```
 
-- 결과물: `build/windows/x64/runner/Release/`
-- **`Release` 폴더 전체**를 유지해야 함 (`tick.exe`만 이동하면 실행 불가)
-- 권장: 폴더를 `C:\Program Files\Tick\`으로 이동 후 `tick.exe` 바로가기를 바탕화면/시작메뉴에 배치
+- 패키지는 `npx expo install`로 설치한다.
+- 테스트는 대상 옆 `__tests__/`에 둔다. 화면 테스트는 `src/list/__tests__/`에 두고 `src/app` 안에는 두지 않는다.
+- 색 · 글자 · 간격은 `src/theme/tokens.ts`에서만 가져온다(위젯 파일만 예외).
+- iPhone 설치: `npx expo run:ios --device --configuration Release`(무료 Apple ID는 7일마다 다시)
 
-### macOS
+---
+
+## Neon 운영
+
+프로젝트 `tick`(`curly-hat-82428202`, `aws-ap-southeast-1`). 브랜치 `main`이 production, `dev`가 시험용이다.
+전역 `neon`은 오래됐을 수 있으니 항상 `npx neon@latest`를 쓴다.
+
+**서버 배포** — 먼저 대상 브랜치를 확인하고 배포한다.
 
 ```bash
-flutter build macos \
-  --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=eyJxxx \
-  --dart-define=GOOGLE_WEB_CLIENT_ID=xxxx.apps.googleusercontent.com
+npx neon@latest config plan --branch dev --env .env.neon-dev
+npx neon@latest deploy --branch dev --env .env.neon-dev --no-env-pull --update-existing
 ```
 
-- 결과물: `build/macos/Build/Products/Release/tick.app`
-- `tick.app`을 `/Applications` 폴더에 드래그 → Spotlight 검색, Dock 등록 가능
-- 본인 Mac에서 직접 실행 시 별도 서명 불필요
+`--no-env-pull`을 빼면 로컬 env 파일을 덮어쓴다. production은 `--branch main --env .env.neon-prod`로 바꾼다.
 
-### iPhone (App Store 없이)
+**스키마 적용** — `server/migrations/`에 번호를 붙인 SQL 파일을 더하고 실행한다. 이미 적용한 파일은 건너뛴다.
 
-**최초 1회 설정 (MacBook + Xcode 필요):**
+```bash
+node --env-file=.env.neon-dev server/migrate.ts
+```
 
-1. `ios/Runner.xcworkspace`를 Xcode로 열기
-2. `Runner` → **Signing & Capabilities** 탭
-3. **Team** → Add an Account → 본인 Apple ID 로그인 (무료 계정 OK)
-4. Bundle Identifier 변경: `com.내이름.tick` (유니크하게)
-5. iPhone 연결 → 상단에서 기기 선택 → **▶ Run**
-6. iPhone에서 최초 1회: `설정 → 일반 → VPN 및 기기 관리 → Apple ID → 신뢰`
+**로그**
 
-**iOS 빌드 시 Xcode Build Phase 설정 (최초 1회):**
-- Runner Target → Build Phases → `+` → New Run Script Phase
-- 내용: `"${SRCROOT}/scripts/decode_dart_defines.sh"`
-- 위치: **Compile Sources 이전**으로 이동
-- 이 스크립트가 `--dart-define` 값을 `DartDefines.xcconfig`로 디코딩 → `$(GOOGLE_IOS_CLIENT_ID)` plist 참조 동작
+```bash
+npx neon@latest logs query --branch dev --source function --since 1h
+```
 
-**7일 후 인증서 만료 시:**
-- iPhone 연결 → Xcode에서 **▶ Run** 한 번 → 자동 재서명 (코드 변경 불필요)
+**Better Auth 업데이트** — 버전은 고정돼 있다(`better-auth` 1.7.31). 올릴 때는 새 버전으로 스키마를 만들어 `001_auth.sql`과 비교하고, 차이는 새 마이그레이션 파일로 더한다. dev에 배포해 로그인과 로그아웃을 확인한 뒤 production에 배포한다.
+
+```bash
+npx auth@<버전> generate --config server/auth.ts --output <임시 파일>
+```
+
+**새 웹 주소를 쓸 때** 함께 바꿀 곳: `neon.ts`의 `allowedOrigins`, `src/data/connect.ts`의 `NATIVE_ORIGIN`, env의 `WEB_ORIGIN`과 `BETTER_AUTH_URL`. Realtime 허용 목록에서 빠진 주소는 오류 없이 `연결 중`에 머문다.
 
 ---
 
-## 플랫폼 비교
+## 웹 배포
 
-| 항목 | Windows | macOS | iPhone |
-|------|---------|-------|--------|
-| 빌드 환경 | Windows PC | MacBook | MacBook (Xcode) |
-| 설치 방법 | Release 폴더 보관 + 바로가기 | `/Applications` 드래그 | Xcode Run |
-| 재설치 주기 | 없음 | 없음 | 7일마다 재서명 |
-| 비용 | 무료 | 무료 | 무료 (Apple ID만 있으면 됨) |
-| 실시간 동기화 | ✅ | ✅ | ✅ |
+git 연결 없이 CLI로 배포한다.
 
----
+```bash
+export VERCEL_ORG_ID=team_7SoGXNm0KpirMCSp3zL9DAGD
+export VERCEL_PROJECT_ID=prj_QvV52SZA2jPZnwXGOQjyvTsfchcG
+npx vercel@latest deploy --prod
+```
 
-## Supabase 설정 체크리스트
-
-- [ ] `supabase/migrations/001_init.sql` SQL Editor에서 실행
-- [ ] Authentication → Providers → Email → **Confirm email OFF**
-- [ ] Authentication → Providers → Google → Client ID / Secret 등록
-- [ ] Realtime → `todos` 테이블 활성화 확인
+`vercel.json`의 `/api` 대상은 Neon 함수 주소다. 브랜치를 바꾸면 이 주소와 Vercel의 `EXPO_PUBLIC_REALTIME_URL`을 함께 바꾼다.
 
 ---
 
@@ -241,13 +181,23 @@ flutter build macos \
 
 | 결정 | 이유 |
 |------|------|
-| Apple 로그인 제외 | Apple Developer Program 연회비 필요 |
-| App Store 미등록 | 개인 단독 사용, Xcode 직접 설치로 충분 |
-| iOS WidgetKit Extension 구현 | macOS 환경으로 전환 후 구현. home_widget + App Group (group.com.tick.tick) |
-| 이메일 인증 비활성화 | 단독 사용자 앱, 불필요한 마찰 제거 |
-| Last Write Wins 충돌 정책 | 단독 사용자 → 복잡한 충돌 해결 불필요 |
-| Realtime에 `.stream()` 미사용 | timeout 시 데이터 미표시 → REST+onPostgresChanges 분리 |
-| plist 환경변수 | --dart-define 값을 xcconfig로 디코딩해 $(VAR) 참조 |
+| Flutter → Expo | iPhone 앱과 데스크톱 웹 앱을 한 코드로 만들고 위젯도 유지 |
+| 데스크톱은 PWA | 따로 빌드하지 않고 Mac과 Windows에 설치 |
+| Supabase → Neon | 사용자 결정. 기존 비밀번호 해시와 사용자 ID는 그대로 옮김 |
+| 자체 운영 Better Auth | 관리형 Neon Auth는 기존 비밀번호 해시를 옮길 수 없음 |
+| 이메일 로그인만, 가입은 차단 | 사용자 한 명. `ALLOW_SIGN_UP=false` |
+| 항목당 카테고리 하나 | 분류를 간단하게 유지 |
+| 창은 하나만 사용 | 두 창이 같은 저장소를 동시에 고치지 않도록 Web Locks로 막음 |
+| 로그아웃은 온라인에서만 | 못 보낸 변경을 잃지 않기 위해 |
+| Last Write Wins | 사용자 한 명이라 충돌 해결이 필요 없음 |
+| App Store 미등록 | 개인 사용. 직접 설치로 충분 |
+| iOS 아이콘은 라이트 · 다크 두 벌 | 앱 테마가 기기 설정을 따르는 것과 맞춤 |
+
+---
+
+## 하지 않기로 한 것
+
+Google/Apple 로그인, Windows 위젯, 전역 단축키, 본문 검색, 메모 서식, 알림, Android 검증
 
 ---
 
@@ -260,13 +210,3 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
 ```
 
 `git acp` = add + commit + push (사용자 커스텀 alias)
-
----
-
-## 개발 환경 메모
-
-- 현재 개발 환경: **macOS** (Homebrew Flutter: `/opt/homebrew/share/flutter`)
-- iOS 빌드: `flutter run --release --dart-define-from-file=.env` (릴리즈 모드 권장)
-- Xcode 26 + CocoaPods 호환: xcodeproj `constants.rb`에 object version 70 수동 패치 필요
-  - 경로: `~/.rbenv/versions/3.2.2/lib/ruby/gems/3.2.0/gems/xcodeproj-1.27.0/lib/xcodeproj/constants.rb`
-  - `77 => 'Xcode 16.0'` 아래에 `70 => 'Xcode 26.0'` 추가

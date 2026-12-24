@@ -1,127 +1,88 @@
-# Tick 개인 설치 가이드
+# Tick 설치 가이드
 
-> App Store 미등록. 본인 기기에 직접 빌드해서 사용하는 방법.
-> 빌드 전 프로젝트 루트에 `.env` 파일이 있어야 합니다.
+Tick은 스토어에 올리지 않는다. iPhone은 Mac에서 직접 설치하고, Mac과 Windows는 웹 앱을 설치해서 쓴다.
 
----
+웹 주소: <https://tick-puce.vercel.app>
 
-## .env 파일 형식
+## Mac
 
-```
-SUPABASE_URL=https://xxxx.supabase.co
-SUPABASE_ANON_KEY=eyJxxx
-GOOGLE_WEB_CLIENT_ID=xxxx.apps.googleusercontent.com
-GOOGLE_IOS_CLIENT_ID=xxxx.apps.googleusercontent.com
-```
+**Chrome**
 
----
+1. 웹 주소를 열고 로그인한다.
+2. 주소창 오른쪽의 설치 아이콘을 누른다. 안 보이면 메뉴 → `전송, 저장, 공유` → `페이지를 앱으로 설치`.
 
-## macOS
+**Safari**
 
-### 빌드
-
-```bash
-flutter build macos --dart-define-from-file=.env
-```
-
-### 설치
-
-```bash
-cp -R build/macos/Build/Products/Release/tick.app /Applications/
-```
-
-또는 Finder에서 `build/macos/Build/Products/Release/tick.app`을 `/Applications` 폴더로 드래그.
-
-### 실행
-
-- Spotlight (`Cmd+Space`) → `Tick` 검색
-- Dock에 드래그해서 고정 가능
-- 최초 실행 시 "개발자를 확인할 수 없음" 경고 → **오른쪽 클릭 → 열기 → 열기** 로 해결
-
-### 업데이트 방법
-
-```bash
-flutter build macos --dart-define-from-file=.env
-cp -R build/macos/Build/Products/Release/tick.app /Applications/
-```
-
-기존 앱에 덮어씌우면 됩니다.
-
----
+1. 웹 주소를 연다.
+2. `파일` → `Dock에 추가`.
+3. Safari와 로그인 정보를 따로 쓰므로 설치한 앱에서 한 번 더 로그인한다.
 
 ## Windows
 
-> Windows PC에서 직접 빌드하거나, macOS에서 크로스빌드는 불가. Windows PC에서 실행할 것.
+1. Edge로 웹 주소를 열고 로그인한다.
+2. 주소창 오른쪽의 앱 설치 아이콘을 누른다. 안 보이면 메뉴 → `앱` → `이 사이트를 앱으로 설치`.
+3. 작업 표시줄이나 시작 메뉴에 고정한다.
 
-### 빌드 (Windows PC에서)
+## 웹 앱 업데이트
 
-```bash
-flutter build windows --dart-define-from-file=.env
-```
-
-### 설치
-
-1. 빌드 결과물 폴더 전체를 보관:
-   ```
-   build/windows/x64/runner/Release/
-   ```
-   > `tick.exe` 단독 복사 불가 — 옆의 DLL 파일들이 모두 필요합니다.
-
-2. `Release` 폴더를 원하는 위치로 이동:
-   ```
-   C:\Program Files\Tick\
-   ```
-
-3. `tick.exe` 우클릭 → **바로가기 만들기** → 바탕화면 또는 시작 메뉴에 배치
-
-### 실행
-
-- 바탕화면 바로가기 더블클릭
-- 최초 실행 시 Windows Defender SmartScreen 경고 → **추가 정보 → 실행** 클릭
-
-### 업데이트 방법
-
-1. 기존 `C:\Program Files\Tick\` 폴더 삭제
-2. 새로 빌드한 `Release\` 폴더를 동일 위치에 복사
-3. 바로가기 재생성 (경로가 바뀌었으면)
-
----
+따로 할 일은 없다. Tick을 열면 새 버전을 뒤에서 내려받고, 그다음에 열 때부터 적용된다.
 
 ## iPhone
 
-> MacBook + Xcode 필요. App Store 없이 직접 설치.
+Mac, Xcode, Apple ID(무료 가능)가 필요하다.
 
-### 최초 설치
+### 처음 설치
+
+1. 저장소 루트에 `.env.local`을 만들고 `.env.example`의 두 값을 채운다.
+2. iPhone을 Mac에 연결하고 잠금을 푼다.
+3. 아래 명령을 실행한다.
+
+   ```bash
+   npm install
+   npx expo run:ios --device --configuration Release
+   ```
+
+4. iPhone에서 `설정` → `일반` → `VPN 및 기기 관리` → 본인 Apple ID → `신뢰`를 누른다. 처음 한 번만 하면 된다.
+5. `설정` → `개인정보 보호 및 보안` → `개발자 모드`가 꺼져 있으면 켠다.
+
+### 7일마다 다시 설치
+
+무료 Apple ID의 서명은 7일 뒤 만료되고, 그러면 앱이 열리지 않는다. iPhone을 연결하고 같은 명령을 다시 실행한다. 앱을 지우지 않으면 로그인과 저장된 글은 그대로 남는다.
 
 ```bash
-# iPhone 연결 후
-flutter run --release --dart-define-from-file=.env
+npx expo run:ios --device --configuration Release
 ```
 
-iPhone에서 최초 1회:
-```
-설정 → 일반 → VPN 및 기기 관리 → [Apple ID] → 신뢰
-```
-
-### 7일마다 재서명
-
-무료 Apple ID는 인증서가 7일마다 만료됩니다.
+아이콘, 위젯, 네이티브 모듈, Expo 버전을 바꾼 뒤에는 네이티브 프로젝트를 먼저 새로 만든다.
 
 ```bash
-# iPhone 연결 후 동일하게 실행
-flutter run --release --dart-define-from-file=.env
+npx expo prebuild -p ios --clean
 ```
 
-코드 변경 없이 이것만 실행하면 자동 재서명됩니다.
+### 위젯과 빠른 입력
 
----
+- **홈 화면 위젯**: 홈 화면을 길게 누르고 `편집` → `위젯 추가` → `Tick`
+- **잠금 화면에서 새 메모**: 잠금 화면을 길게 누르고 `사용자화` → 위젯 영역 → `Tick`
+- **앱 아이콘에서 바로 쓰기**: Tick 아이콘을 길게 누르면 새 할 일과 새 메모가 나온다.
+- **다크 모드에서 어두운 아이콘 쓰기**: 홈 화면을 길게 누르고 `편집` → `사용자화` → `다크` → `자동`. `기본`이면 다크 모드에서도 밝은 아이콘이 나온다.
+- **단축어 · 동작 버튼**: 단축어 앱에서 `URL 열기` 동작에 `tick://compose?mode=memo`(메모) 또는 `tick://compose?mode=todo`(할 일)를 넣는다.
+- **Mac 데스크톱**: 같은 Apple 계정을 쓰면 iPhone의 Tick 위젯을 Mac 데스크톱에도 놓을 수 있다.
 
-## 플랫폼 비교
+## 기기별 차이
 
-| 항목 | macOS | Windows | iPhone |
-|------|-------|---------|--------|
-| 빌드 환경 | MacBook | Windows PC | MacBook |
-| 재설치 주기 | 없음 | 없음 | 7일마다 재서명 |
-| 비용 | 무료 | 무료 | 무료 |
-| 홈 화면 위젯 | - | - | ✅ (WidgetKit) |
-| 실시간 동기화 | ✅ | ✅ | ✅ |
+| 항목 | iPhone | Mac | Windows |
+|------|--------|-----|---------|
+| 설치 | Mac에서 직접 | 웹 앱 | 웹 앱 |
+| 다시 설치 | 7일마다 | 없음 | 없음 |
+| 오프라인에서 쓰기 | 가능 | 가능 | 가능 |
+| 기기 사이 실시간 반영 | 가능 | 가능 | 가능 |
+| 위젯 | 홈 · 잠금 화면 | iPhone 위젯 사용 | 없음 |
+
+## 단축키 (Mac은 `⌘`, Windows는 `Ctrl`)
+
+| 키 | 하는 일 |
+|----|---------|
+| `⌘ /` | 할 일과 메모 전환 |
+| `⌘ K` | 카테고리 찾기 |
+| `T` / `M` | 할 일 / 메모 모드로 입력창 열기(글을 쓰고 있지 않을 때) |
+| `Esc` | 입력창에서 나가기, 시트 닫기 |

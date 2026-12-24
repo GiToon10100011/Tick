@@ -1,5 +1,8 @@
 # Todo 앱 기획안 — *Tick* (v2.0)
 
+> **이 문서는 v3 기획안으로 대체됐습니다.** 지금 앱의 기준은 [Tick v3 기획안](superpowers/specs/2026-12-22-tick-v3-expo-design.md)입니다.
+> 아래 내용은 Flutter와 Supabase로 만든 이전 앱(git 태그 `flutter-final`)의 기록입니다.
+
 > 경량·크로스플랫폼 Todo 앱 | Supabase 기반 계정 동기화 | iOS 위젯 지원
 
 ---
