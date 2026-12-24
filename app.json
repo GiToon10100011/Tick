@@ -12,7 +12,7 @@
         "light": "./assets/icon.png",
         "dark": "./assets/icon-dark.png"
       },
-      "bundleIdentifier": "com.tick.tick.dev",
+      "bundleIdentifier": "com.tick.tick",
       "appleTeamId": "5UJ3295WLW",
       "supportsTablet": false,
       "infoPlist": {
@@ -58,8 +58,8 @@
       [
         "expo-widgets",
         {
-          "bundleIdentifier": "com.tick.tick.dev.TickWidget",
-          "groupIdentifier": "group.com.tick.tick.dev",
+          "bundleIdentifier": "com.tick.tick.TickWidget",
+          "groupIdentifier": "group.com.tick.tick",
           "enablePushNotifications": false,
           "widgets": [
             {
