@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import type { Item } from '@/data/types';
@@ -86,6 +86,18 @@ test('체크박스를 누르면 열지 않는다', async () => {
   await renderRow(<ItemRow item={todo} onArchive={() => {}} onOpen={onOpen} onDelete={() => {}} />);
   await fireEvent.press(checkbox());
   expect(onOpen).not.toHaveBeenCalled();
+});
+
+// 배경 강조는 본문 버튼이 그리므로, 버튼이 체크박스 옆에서 시작하면 줄이 반쪽만 칠해진다.
+test('할 일의 본문 버튼은 체크박스 자리까지 줄 전체를 덮는다', async () => {
+  await renderRow(<ItemRow item={todo} onArchive={() => {}} onOpen={() => {}} onDelete={() => {}} />);
+  expect(checkbox()).toHaveStyle({ position: 'absolute', left: 0, width: 44 });
+  // 글자는 체크박스 바로 옆에서 시작한다.
+  const open = StyleSheet.flatten(
+    screen.getByRole('button', { name: /^여권 사진 찾기/ }).props.style,
+  );
+  expect(open.marginLeft).toBeUndefined();
+  expect(open.paddingLeft).toBe(44);
 });
 
 test('사라지는 동안 목록에서 빠져도 체크한 일은 완료한다', async () => {

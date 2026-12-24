@@ -12,6 +12,26 @@ beforeEach(() => {
   useData.setState({ ...useData.getInitialState(), userId: 'u1' }, true);
 });
 
+// 이름 버튼이 줄 전체를 덮고 두 버튼은 그 위에 겹친다. 그래야 줄 전체가 강조된다.
+test('이름은 수정과 삭제 버튼이 보일 때만 그 자리를 비워 둔다', async () => {
+  const os = jest.replaceProperty(Platform, 'OS', 'web');
+  const category = useData.getState().addCategory('장보기');
+  const row = (quiet: boolean) => (
+    <CategoryRow quiet={quiet} category={category} others={[]} selected={false} onPress={() => {}} />
+  );
+  const { rerender } = await render(row(false));
+  const name = () => screen.getByRole('button', { name: '장보기' });
+  expect(name()).toHaveStyle({ paddingRight: 12 + 44 * 2 });
+
+  await rerender(row(true));
+  expect(name()).toHaveStyle({ paddingRight: 12 });
+  await fireEvent(screen.getByText('장보기'), 'pointerEnter', {
+    nativeEvent: { pointerType: 'mouse' },
+  });
+  expect(name()).toHaveStyle({ paddingRight: 12 + 44 * 2 });
+  os.restore();
+});
+
 test('사이드바의 줄은 마우스를 올렸을 때만 수정과 삭제를 누를 수 있다', async () => {
   const os = jest.replaceProperty(Platform, 'OS', 'web');
   const category = useData.getState().addCategory('장보기');

@@ -13,10 +13,12 @@ type Props = {
   /** 여럿 가운데 하나를 고르는 행에만 준다. */
   selected?: boolean;
   icon?: IconName;
+  /** 줄의 오른쪽 끝에 겹쳐 놓은 버튼들의 너비. 글자가 그 밑으로 들어가지 않게 비운다. */
+  inset?: number;
 };
 
 /** 시트 안에서 한 줄을 모두 차지하는 선택지. */
-export function OptionRow({ label, onPress, selected, icon }: Props) {
+export function OptionRow({ label, onPress, selected, icon, inset = 0 }: Props) {
   const { colors } = useTheme();
   const { ring, focusProps } = useFocusRing();
 
@@ -30,6 +32,7 @@ export function OptionRow({ label, onPress, selected, icon }: Props) {
       {...focusProps}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.row,
+        { paddingRight: space[12] + inset },
         (hovered || pressed) && { backgroundColor: colors.hover },
         ring,
       ]}

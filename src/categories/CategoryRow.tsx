@@ -9,6 +9,9 @@ import { useReveal } from '@/ui/useReveal';
 import { NameEditor } from './NameEditor';
 import { removeCategory } from './removeCategory';
 
+/** 44px 아이콘 버튼 두 개. */
+const TOOLS_WIDTH = 88;
+
 type Props = {
   category: Category;
   others: Category[];
@@ -31,7 +34,12 @@ export function CategoryRow({ category, others, selected, onPress, quiet = false
   return (
     <View {...revealProps} style={styles.row}>
       <View style={styles.option}>
-        <OptionRow label={category.name} selected={selected} onPress={onPress} />
+        <OptionRow
+          label={category.name}
+          selected={selected}
+          onPress={onPress}
+          inset={hidden ? 0 : TOOLS_WIDTH}
+        />
       </View>
       <View pointerEvents={hidden ? 'none' : 'auto'} style={[styles.tools, hidden && styles.hidden]}>
         <IconButton icon="edit-2" label={`${category.name} 이름 변경`} onPress={() => setEditing(true)} />
@@ -44,7 +52,8 @@ export function CategoryRow({ category, others, selected, onPress, quiet = false
 const styles = StyleSheet.create({
   row: { alignItems: 'center', flexDirection: 'row' },
   option: { flex: 1 },
-  tools: { flexDirection: 'row' },
-  // 숨은 동안에는 이름이 좁아지지 않게 자리를 차지하지 않는다. 키보드로는 여전히 닿는다.
-  hidden: { opacity: 0, position: 'absolute', right: 0 },
+  // 줄 전체를 덮는 이름 버튼 위에 겹쳐, 줄은 통째로 강조되고 두 버튼은 따로 강조된다.
+  tools: { flexDirection: 'row', position: 'absolute', right: 0 },
+  // 숨은 동안에도 키보드로는 닿아야 하므로 지우지 않고 투명하게 둔다.
+  hidden: { opacity: 0 },
 });

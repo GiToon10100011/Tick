@@ -21,6 +21,8 @@ import { useReveal } from '@/ui/useReveal';
 const FADE_MS = 200;
 const ICON = 20;
 const TOUCH = 44;
+/** 줄 위에 겹쳐 놓는 버튼의 위치. 아이콘이 본문 첫 줄의 가운데에 온다. */
+const ICON_TOP = space[16] + (type.body.lineHeight - TOUCH) / 2;
 
 type Props = {
   item: Item;
@@ -156,6 +158,8 @@ function Checkbox(props: { label: string; checked: boolean; onPress: () => void 
       aria-checked={checked}
       aria-label={label}
       onPress={onPress}
+      // 손가락이 위아래로 조금 빗나가도 편집 화면이 열리지 않게 한다.
+      hitSlop={{ top: ICON_TOP, bottom: ICON_TOP }}
       {...focusProps}
       {...(Platform.OS === 'web' && spaceKey)}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
@@ -184,13 +188,15 @@ const styles = StyleSheet.create({
     marginVertical: (type.body.lineHeight - TOUCH) / 2,
     width: TOUCH,
   },
-  // 본문 버튼과 겹치는 8px은 체크박스가 받는다.
+  // 줄 전체를 덮는 본문 버튼 위에 겹쳐, 줄은 통째로 강조되고 체크박스는 따로 강조된다.
   checkbox: {
     alignItems: 'center',
     borderRadius: radius.control,
     height: TOUCH,
     justifyContent: 'center',
-    marginTop: space[16] + (type.body.lineHeight - TOUCH) / 2,
+    left: 0,
+    position: 'absolute',
+    top: ICON_TOP,
     width: TOUCH,
     zIndex: 1,
   },
@@ -202,7 +208,7 @@ const styles = StyleSheet.create({
     paddingRight: (TOUCH - ICON) / 2,
     paddingVertical: space[16],
   },
-  openTodo: { marginLeft: -space[8], paddingLeft: space[8] },
+  openTodo: { paddingLeft: TOUCH },
   content: { flex: 1, gap: space[4] },
   date: { lineHeight: type.body.lineHeight },
   hidden: { opacity: 0 },
@@ -210,7 +216,7 @@ const styles = StyleSheet.create({
   remove: {
     position: 'absolute',
     right: 0,
-    top: space[16] + (type.body.lineHeight - TOUCH) / 2,
+    top: ICON_TOP,
   },
   action: { alignItems: 'center', justifyContent: 'center', width: 96 },
   rule: {
