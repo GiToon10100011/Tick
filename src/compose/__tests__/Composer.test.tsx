@@ -37,6 +37,12 @@ function swipe(translationX: number) {
   });
 }
 
+test('기기 글자를 최대로 키워도 안내 문구가 잘리지 않게 1.5배까지만 키운다', async () => {
+  await render(<Composer />, { wrapper: GestureHandlerRootView });
+  expect(screen.getByLabelText(TODO)).toHaveProp('maxFontSizeMultiplier', 1.5);
+  expect(screen.getByText(TODO, { includeHiddenElements: true })).toHaveProp('maxFontSizeMultiplier', 1.5);
+});
+
 test('아이콘을 누르면 안내 문구가 바뀌고 글은 남는다', async () => {
   await render(<Composer />, { wrapper: GestureHandlerRootView });
   await fireEvent.changeText(screen.getByLabelText(TODO), '여권 사진');

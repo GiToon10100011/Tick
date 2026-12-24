@@ -2,7 +2,7 @@ import { Link, type LinkProps } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { type } from '@/theme/tokens';
+import { maxScale, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { useFocusRing } from './useFocusRing';
 
@@ -19,6 +19,7 @@ export function TextLink({ label, ...link }: Props) {
       {...focusProps}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
+      maxFontSizeMultiplier={maxScale.ui}
       style={[styles.link, { color: colors.focus, opacity: hovered ? 0.8 : 1 }, ring]}
     >
       {label}

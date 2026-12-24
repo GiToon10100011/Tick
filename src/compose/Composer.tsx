@@ -29,6 +29,8 @@ const PAD_Y = space[10];
 // iOS 입력칸은 lineHeight 없이 그려 한 줄이 안내 문구보다 낮다. 그만큼 더 띄워 글자 위치를 맞춘다.
 const INPUT_PAD_Y = isWeb ? PAD_Y : space[12];
 const MAX_HEIGHT = type.body.lineHeight * 6 + PAD_Y * 2;
+// 버튼과 분류 칩 사이가 좁아서 본문만큼 키우면 안내 문구가 잘린다.
+const MAX_SCALE = 1.5;
 
 const MODES: Record<Kind, { icon: IconName; hint: string; switchLabel: string }> = {
   todo: { icon: 'circle', hint: '할 일 추가…', switchLabel: '메모로 전환' },
@@ -128,6 +130,7 @@ export function Composer({ active = true, onPickCategory, onAdd }: Props) {
             <AppText
               role="body"
               color="placeholder"
+              maxFontSizeMultiplier={MAX_SCALE}
               numberOfLines={1}
               aria-hidden
               accessibilityElementsHidden
@@ -151,6 +154,7 @@ export function Composer({ active = true, onPickCategory, onAdd }: Props) {
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           keyboardAppearance={scheme}
+          maxFontSizeMultiplier={MAX_SCALE}
           selectionColor={colors.focus}
           style={[font, isWeb && { lineHeight }, styles.input, { color: colors.title }]}
         />

@@ -1,6 +1,6 @@
 import { Text, type TextProps } from 'react-native';
 
-import { type, type Palette, type TypeRole } from '@/theme/tokens';
+import { maxScale, type, type Palette, type TypeRole } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 type Props = Omit<TextProps, 'role'> & { role: TypeRole; color?: keyof Palette };
@@ -17,5 +17,11 @@ const defaultColor: Record<TypeRole, keyof Palette> = {
 
 export function AppText({ role, color, style, ...rest }: Props) {
   const { colors } = useTheme();
-  return <Text {...rest} style={[type[role], { color: colors[color ?? defaultColor[role]] }, style]} />;
+  return (
+    <Text
+      maxFontSizeMultiplier={maxScale[role]}
+      {...rest}
+      style={[type[role], { color: colors[color ?? defaultColor[role]] }, style]}
+    />
+  );
 }

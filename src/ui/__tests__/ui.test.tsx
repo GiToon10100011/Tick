@@ -5,10 +5,24 @@ import { AppText } from '../AppText';
 import { Button } from '../Button';
 import { Chip } from '../Chip';
 import { IconButton } from '../IconButton';
+import { TextField } from '../TextField';
 
 test('AppText는 역할의 글자 모양과 지정한 색을 쓴다', async () => {
   await render(<AppText role="heading" color="secondary">전체</AppText>);
   expect(screen.getByText('전체')).toHaveStyle({ ...type.heading, color: light.secondary });
+});
+
+test('기기 글자를 최대로 키워도 본문은 2배, 큰 제목은 1.5배까지만 커진다', async () => {
+  await render(
+    <>
+      <AppText role="body">우유 사기</AppText>
+      <AppText role="heading">전체</AppText>
+      <TextField label="이름" />
+    </>,
+  );
+  expect(screen.getByText('우유 사기')).toHaveProp('maxFontSizeMultiplier', 2);
+  expect(screen.getByText('전체')).toHaveProp('maxFontSizeMultiplier', 1.5);
+  expect(screen.getByLabelText('이름')).toHaveProp('maxFontSizeMultiplier', 2);
 });
 
 test('Button은 누르면 한 번 실행한다', async () => {

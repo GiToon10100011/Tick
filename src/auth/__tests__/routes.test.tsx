@@ -139,6 +139,13 @@ test('로그인이 풀려도 목록을 보여 주고, 다시 로그인하면 안
   expect(screen.queryByText(NOTICE)).toBeNull();
 });
 
+test('기기 글자를 최대로 키워도 로그인 링크는 옆의 안내 글과 같은 2배까지만 커진다', async () => {
+  await rememberLastUser();
+  await openApp();
+  await screen.findByText(NOTICE);
+  expect(screen.getByRole('link', { name: '로그인' })).toHaveProp('maxFontSizeMultiplier', 2);
+});
+
 test('다시 로그인하지 않고 목록으로 돌아갈 수 있다', async () => {
   await rememberLastUser();
   await openApp();

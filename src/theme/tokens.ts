@@ -95,6 +95,17 @@ export const type: Record<TypeRole, TypeStyle> = {
   headingLg: text(EXTRA_LIGHT, 56, 1.1),
 };
 
+/** 기기의 글자 크기 설정을 따라 몇 배까지 커질지. 큰 제목은 이미 커서 덜 키운다. */
+export const maxScale: Record<TypeRole, number> = {
+  caption: 2,
+  ui: 2,
+  body: 2,
+  subheading: 2,
+  headingSm: 1.5,
+  heading: 1.5,
+  headingLg: 1.5,
+};
+
 /** 키 힌트 전용 고정폭 글꼴 */
 export const monoFont = 'GeistMono_500Medium';
 

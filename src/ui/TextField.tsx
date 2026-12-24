@@ -1,7 +1,7 @@
 import { useState, type ComponentRef, type Ref } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
-import { radius, space, type } from '@/theme/tokens';
+import { maxScale, radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { AppText } from './AppText';
 
@@ -20,6 +20,7 @@ export function TextField({ label, onFocus, onBlur, ...rest }: Props) {
       <TextInput
         accessibilityLabel={label}
         keyboardAppearance={scheme}
+        maxFontSizeMultiplier={maxScale.body}
         placeholderTextColor={colors.placeholder}
         selectionColor={colors.focus}
         {...rest}
