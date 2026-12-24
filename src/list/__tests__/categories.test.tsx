@@ -6,7 +6,9 @@ import Archive from '@/app/archive';
 import Home from '@/app/index';
 import { useUi } from '@/compose/uiStore';
 import { useData } from '@/data/dataStore';
+import { confirm } from '@/ui/confirm';
 
+jest.mock('@/ui/confirm', () => ({ confirm: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => require('node:crypto').randomUUID() }));
 jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn(() => Promise.resolve()) }));
 jest.mock('@/auth/LoginNotice', () => ({ LoginNotice: () => null }));
@@ -62,14 +64,38 @@ test('카테고리를 만들면 바로 그 카테고리로 간다', async () => 
   expect(screen.queryByLabelText('카테고리 이름')).toBeNull();
 });
 
-test('찾기로 다른 카테고리로 옮겨 간다', async () => {
+test('칩 줄의 목록 버튼으로 카테고리를 옮긴다', async () => {
   data().addCategory('서울');
   await open();
 
-  await press('카테고리 찾기');
+  await press('카테고리 목록');
   await press('서울');
 
   expect(title()).toHaveTextContent('서울');
+  // 시트가 닫혀 남은 '서울'은 칩과 입력창의 분류뿐이고, 앞에 있는 것이 칩이다.
+  expect(screen.queryByLabelText('카테고리 이름')).toBeNull();
+  expect(screen.getAllByRole('button', { name: '서울' })[0]).toBeSelected();
+});
+
+test('보고 있던 카테고리를 목록에서 지우면 전체로 돌아간다', async () => {
+  const seoul = data().addCategory('서울');
+  add('여권 사진 찾기', seoul.id);
+  jest.mocked(confirm).mockResolvedValue(true);
+  await open();
+  await press('서울');
+
+  await press('카테고리 목록');
+  await press('서울 삭제');
+
+  expect(useUi.getState().view).toBeNull();
+  expect(shown()).toEqual(['여권 사진 찾기']);
+});
+
+test('좁은 화면에는 카테고리 찾기 버튼이 없다', async () => {
+  await open();
+
+  expect(screen.queryByLabelText('카테고리 찾기')).toBeNull();
+  expect(screen.getByLabelText('카테고리 목록')).toBeOnTheScreen();
 });
 
 test('카테고리 안에서 추가하면 그 카테고리에 들어간다', async () => {

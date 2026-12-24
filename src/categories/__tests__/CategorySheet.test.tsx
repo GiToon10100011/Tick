@@ -1,7 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { useData } from '@/data/dataStore';
+import { confirm } from '@/ui/confirm';
 import { CategorySheet } from '../CategorySheet';
+
+jest.mock('@/ui/confirm', () => ({ confirm: jest.fn() }));
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -152,4 +155,71 @@ test('아무것도 입력하지 않고 Enter를 누르면 아무 일도 없다',
 
   expect(calls).toEqual([]);
   expect(names()).toEqual(['회사']);
+});
+
+const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+
+test('목록에서 이름을 바꾼다', async () => {
+  add('장보기');
+  await open({ manage: true });
+
+  await press('장보기 이름 변경');
+  await fireEvent.changeText(screen.getByDisplayValue('장보기'), '마트');
+  await press('저장');
+
+  expect(names()).toEqual(['마트']);
+  expect(row('마트')).toBeOnTheScreen();
+  expect(row('장보기')).toBeNull();
+  // 하나 고쳤다고 목록이 닫히거나 카테고리를 옮기지 않는다.
+  expect(calls).toEqual([]);
+});
+
+test('목록에서 지우면 항목은 전체에 남는다', async () => {
+  const shopping = add('장보기');
+  useData.getState().addItem({ text: '우유 사기', kind: 'todo', category_id: shopping.id });
+  jest.mocked(confirm).mockResolvedValue(true);
+  await open({ manage: true });
+
+  await press('장보기 삭제');
+
+  expect(confirm).toHaveBeenCalledWith(
+    expect.objectContaining({ title: "'장보기' 카테고리를 삭제할까요?" }),
+  );
+  expect(names()).toEqual([]);
+  expect(row('장보기')).toBeNull();
+  expect(useData.getState().view.items).toEqual([
+    expect.objectContaining({ text: '우유 사기', category_id: null }),
+  ]);
+  expect(calls).toEqual([]);
+});
+
+test('확인창에서 취소하면 그대로다', async () => {
+  add('장보기');
+  jest.mocked(confirm).mockResolvedValue(false);
+  await open({ manage: true });
+
+  await press('장보기 삭제');
+
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(names()).toEqual(['장보기']);
+});
+
+test('분류를 고르는 목록에는 수정과 삭제가 없다', async () => {
+  add('장보기');
+  await open({ allLabel: '미분류' });
+
+  expect(row('장보기')).toBeOnTheScreen();
+  expect(row('장보기 이름 변경')).toBeNull();
+  expect(row('장보기 삭제')).toBeNull();
+});
+
+test('이름을 고치는 중에 카테고리가 지워져도 목록이 남는다', async () => {
+  const shopping = add('장보기');
+  await open({ manage: true });
+  await press('장보기 이름 변경');
+
+  await act(() => useData.getState().deleteCategory(shopping.id));
+
+  expect(screen.queryByDisplayValue('장보기')).toBeNull();
+  expect(row('전체')).toBeOnTheScreen();
 });

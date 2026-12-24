@@ -77,7 +77,7 @@ export default function Home() {
                   {categoryName ?? '전체'}
                 </AppText>
                 <View style={styles.tools}>
-                  <IconButton icon="search" label="카테고리 찾기" onPress={findCategory} />
+                  {wide && <IconButton icon="search" label="카테고리 찾기" onPress={findCategory} />}
                   <IconButton
                     icon={wide ? 'sliders' : 'more-horizontal'}
                     label={wide ? '정렬' : '더 보기'}
@@ -104,6 +104,7 @@ export default function Home() {
       </KeyboardAvoidingView>
       <CategorySheet
         visible={categoriesOpen}
+        manage
         allLabel="전체"
         selected={view}
         onSelect={setView}

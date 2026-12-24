@@ -7,13 +7,17 @@ import { AppText } from '@/ui/AppText';
 import { OptionRow } from '@/ui/OptionRow';
 import { Sheet } from '@/ui/Sheet';
 import { TextField } from '@/ui/TextField';
+
 import { sortCategories, validateName } from './categories';
+import { CategoryRow } from './CategoryRow';
 
 type PickerProps = {
   onSelect: (id: string | null) => void;
   selected: string | null;
   /** 카테고리를 고르지 않은 자리의 이름. 볼 때는 전체, 분류할 때는 미분류. */
   allLabel: '전체' | '미분류';
+  /** 줄마다 이름 변경과 삭제를 붙인다. */
+  manage?: boolean;
 };
 
 type Props = PickerProps & { visible: boolean; onClose: () => void };
@@ -41,7 +45,13 @@ export function CategorySheet({ visible, onClose, onSelect, ...picker }: Props) 
 }
 
 // 입력한 글은 시트와 함께 사라져야 하므로 시트 안에서 기억한다.
-function Picker({ onSelect, selected, allLabel, shows }: PickerProps & { shows: number }) {
+function Picker({
+  onSelect,
+  selected,
+  allLabel,
+  manage = false,
+  shows,
+}: PickerProps & { shows: number }) {
   const categories = useData((s) => s.view.categories);
   const [query, setQuery] = useState('');
   const field = useRef<ComponentRef<typeof TextInput>>(null);
@@ -85,14 +95,24 @@ function Picker({ onSelect, selected, allLabel, shows }: PickerProps & { shows: 
         autoCorrect={false}
       />
       <View style={styles.rows}>
-        {rows.map((row) => (
-          <OptionRow
-            key={row.id ?? 'all'}
-            label={row.name}
-            selected={row.id === selected}
-            onPress={() => onSelect(row.id)}
-          />
-        ))}
+        {rows.map((row) =>
+          manage && row.id !== null ? (
+            <CategoryRow
+              key={row.id}
+              category={row}
+              others={categories.filter((c) => c.id !== row.id)}
+              selected={row.id === selected}
+              onPress={() => onSelect(row.id)}
+            />
+          ) : (
+            <OptionRow
+              key={row.id ?? 'all'}
+              label={row.name}
+              selected={row.id === selected}
+              onPress={() => onSelect(row.id)}
+            />
+          ),
+        )}
         {isNew && !problem && <OptionRow icon="plus" label={`'${name}' 만들기`} onPress={create} />}
         {problem && (
           <AppText role="ui" color="title" accessibilityRole="alert" style={styles.problem}>

@@ -75,6 +75,15 @@ test('사이드바에서 카테고리를 고르면 그 카테고리를 본다', 
   expect(useUi.getState().view).toBeNull();
 });
 
+test('사이드바에서 이름을 바꾸고 지울 수 있다', async () => {
+  useData.getState().addCategory('장보기');
+  await open(900);
+  expect(within(sidebar()!).getByLabelText('장보기 삭제')).toBeOnTheScreen();
+  expect(within(sidebar()!).getByLabelText('장보기 이름 변경')).toBeOnTheScreen();
+  // 사이드바가 길어져도 이름으로 찾을 수 있게 위쪽 버튼은 남긴다.
+  expect(button('카테고리 찾기')).toBeOnTheScreen();
+});
+
 test('사이드바의 추가 버튼은 카테고리 시트를 연다', async () => {
   await open(1280);
   await fireEvent.press(button('카테고리 추가'));

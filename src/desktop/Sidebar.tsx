@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { sortCategories } from '@/categories/categories';
+import { CategoryRow } from '@/categories/CategoryRow';
 import { useUi } from '@/compose/uiStore';
 import { useData } from '@/data/dataStore';
 import { space } from '@/theme/tokens';
@@ -28,7 +29,14 @@ export function Sidebar({ onAdd, onOpen }: Props) {
       <ScrollView style={styles.list} contentContainerStyle={styles.rows}>
         <OptionRow label="전체" selected={view === null} onPress={() => show(null)} />
         {categories.map((c) => (
-          <OptionRow key={c.id} label={c.name} selected={c.id === view} onPress={() => show(c.id)} />
+          <CategoryRow
+            key={c.id}
+            quiet
+            category={c}
+            others={categories.filter((other) => other.id !== c.id)}
+            selected={c.id === view}
+            onPress={() => show(c.id)}
+          />
         ))}
         <OptionRow icon="plus" label="카테고리 추가" onPress={onAdd} />
       </ScrollView>
