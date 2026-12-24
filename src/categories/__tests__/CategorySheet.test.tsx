@@ -27,6 +27,7 @@ beforeEach(() => {
 const add = (name: string) => useData.getState().addCategory(name);
 const names = () => useData.getState().view.categories.map(({ name }) => name);
 const field = () => screen.getByLabelText('카테고리 이름');
+const enter = (text: string) => fireEvent(field(), 'submitEditing', { nativeEvent: { text } });
 const row = (name: string) => screen.queryByRole('button', { name });
 
 const open = (props: Partial<Parameters<typeof CategorySheet>[0]> = {}) =>
@@ -128,12 +129,27 @@ test('Enter는 맨 위의 결과를 고르고, 결과가 없으면 새로 만든
   await open();
 
   await fireEvent.changeText(field(), '회사');
-  await fireEvent(field(), 'submitEditing');
+  await enter('회사');
   expect(calls).toEqual([`select ${work.id}`, 'close']);
 
   await fireEvent.changeText(field(), '서울');
-  await fireEvent(field(), 'submitEditing');
+  await enter('서울');
   expect(names()).toEqual(['회사', '회사 회식', '서울']);
+});
+
+// 마지막 글자가 화면에 반영되기 전에 Enter가 먼저 와도 입력칸에 있던 이름을 쓴다.
+test('치자마자 Enter를 눌러도 입력칸에 있던 이름으로 고르거나 만든다', async () => {
+  add('회사');
+  const meeting = add('회의');
+  await open();
+
+  await fireEvent.changeText(field(), '회');
+  await enter('회의');
+  expect(calls).toEqual([`select ${meeting.id}`, 'close']);
+
+  await fireEvent.changeText(field(), '서');
+  await enter('서울');
+  expect(names()).toEqual(['회사', '회의', '서울']);
 });
 
 test('이름이 똑같은 것이 맨 위에 온다', async () => {
@@ -142,7 +158,7 @@ test('이름이 똑같은 것이 맨 위에 온다', async () => {
   await open();
 
   await fireEvent.changeText(field(), '회사');
-  await fireEvent(field(), 'submitEditing');
+  await enter('회사');
 
   expect(calls).toEqual([`select ${work.id}`, 'close']);
 });
@@ -151,7 +167,7 @@ test('아무것도 입력하지 않고 Enter를 누르면 아무 일도 없다',
   add('회사');
   await open();
 
-  await fireEvent(field(), 'submitEditing');
+  await enter('');
 
   expect(calls).toEqual([]);
   expect(names()).toEqual(['회사']);

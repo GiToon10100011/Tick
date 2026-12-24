@@ -17,11 +17,11 @@ export function NameEditor({ category, others, onDone }: Props) {
   const [name, setName] = useState(category.name);
   const [problem, setProblem] = useState<string | null>(null);
 
-  function save() {
-    const reason = validateName(name, others);
+  function save(text: string) {
+    const reason = validateName(text, others);
     setProblem(reason);
     if (reason !== null) return;
-    useData.getState().updateCategory(category.id, { name });
+    useData.getState().updateCategory(category.id, { name: text });
     onDone();
   }
 
@@ -37,7 +37,8 @@ export function NameEditor({ category, others, onDone }: Props) {
         autoFocus
         returnKeyType="done"
         blurOnSubmit={false}
-        onSubmitEditing={save}
+        // 마지막 글자가 name에 반영되기 전에 Enter가 먼저 올 수 있어, 입력칸이 알려 준 글자로 저장한다.
+        onSubmitEditing={(e) => save(e.nativeEvent.text)}
       />
       {problem !== null && (
         <AppText role="ui" color="title" accessibilityRole="alert">
@@ -46,7 +47,7 @@ export function NameEditor({ category, others, onDone }: Props) {
       )}
       <View style={styles.actions}>
         <Button variant="ghost" label="취소" onPress={onDone} />
-        <Button variant="primary" label="저장" onPress={save} />
+        <Button variant="primary" label="저장" onPress={() => save(name)} />
       </View>
     </View>
   );

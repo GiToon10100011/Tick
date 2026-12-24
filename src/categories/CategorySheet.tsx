@@ -65,19 +65,24 @@ function Picker({
     return () => cancelAnimationFrame(frame);
   }, [shows]);
 
-  const name = query.trim();
-  const same = (row: { name: string }) => row.name === name;
-  const rows = [{ id: null, name: allLabel }, ...sortCategories(categories)]
-    .filter((row) => row.name.toLowerCase().includes(name.toLowerCase()))
-    .sort((a, b) => Number(same(b)) - Number(same(a)));
-  const isNew = name !== '' && !rows.some(same);
-  const problem = isNew ? validateName(name, categories) : null;
+  const find = (text: string) => {
+    const name = text.trim();
+    const same = (row: { name: string }) => row.name === name;
+    const rows = [{ id: null, name: allLabel }, ...sortCategories(categories)]
+      .filter((row) => row.name.toLowerCase().includes(name.toLowerCase()))
+      .sort((a, b) => Number(same(b)) - Number(same(a)));
+    const isNew = name !== '' && !rows.some(same);
+    return { name, rows, isNew, problem: isNew ? validateName(name, categories) : null };
+  };
+  const { name, rows, isNew, problem } = find(query);
 
-  const create = () => onSelect(useData.getState().addCategory(name).id);
-  const submit = () => {
-    if (name === '') return;
-    if (rows.length > 0) onSelect(rows[0].id);
-    else if (!problem) create();
+  const create = (as: string) => onSelect(useData.getState().addCategory(as).id);
+  // 마지막 글자가 query에 반영되기 전에 Enter가 먼저 올 수 있어, 입력칸이 알려 준 글자로 찾는다.
+  const submit = (text: string) => {
+    const found = find(text);
+    if (found.name === '') return;
+    if (found.rows.length > 0) onSelect(found.rows[0].id);
+    else if (!found.problem) create(found.name);
   };
 
   return (
@@ -88,7 +93,7 @@ function Picker({
         placeholder="찾거나 새로 만들기"
         value={query}
         onChangeText={setQuery}
-        onSubmitEditing={submit}
+        onSubmitEditing={(e) => submit(e.nativeEvent.text)}
         // 웹은 submitBehavior를 몰라 Enter를 누르면 초점을 잃는다.
         blurOnSubmit={false}
         returnKeyType="done"
@@ -113,7 +118,9 @@ function Picker({
             />
           ),
         )}
-        {isNew && !problem && <OptionRow icon="plus" label={`'${name}' 만들기`} onPress={create} />}
+        {isNew && !problem && (
+          <OptionRow icon="plus" label={`'${name}' 만들기`} onPress={() => create(name)} />
+        )}
         {problem && (
           <AppText role="ui" color="title" accessibilityRole="alert" style={styles.problem}>
             {problem}

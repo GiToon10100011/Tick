@@ -53,3 +53,16 @@ test('사이드바의 줄은 마우스를 올렸을 때만 수정과 삭제를 �
   expect(useData.getState().view.categories).toEqual([]);
   os.restore();
 });
+
+// 빠르게 치고 바로 Enter를 누르면, 마지막 글자가 화면에 반영되기 전에 저장이 먼저 올 수 있다.
+test('이름을 고치고 바로 Enter를 눌러도 입력칸에 있던 글자로 저장한다', async () => {
+  const category = useData.getState().addCategory('장보기');
+  await render(<CategoryRow category={category} others={[]} selected={false} onPress={() => {}} />);
+  await fireEvent.press(screen.getByRole('button', { name: '장보기 이름 변경' }));
+
+  await fireEvent(screen.getByLabelText('카테고리 이름'), 'submitEditing', {
+    nativeEvent: { text: '장보기 목록' },
+  });
+
+  expect(useData.getState().view.categories.map((c) => c.name)).toEqual(['장보기 목록']);
+});
