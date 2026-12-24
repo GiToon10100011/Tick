@@ -6,7 +6,7 @@
   "routes": [
     {
       "src": "/api/(.*)",
-      "dest": "https://br-mute-glitter-bibg83ki-tickapi.compute.c-5.ap-southeast-1.aws.neon.tech/api/$1",
+      "dest": "https://br-little-wildflower-bi9u826b-tickapi.compute.c-5.ap-southeast-1.aws.neon.tech/api/$1",
       "transforms": [
         {
           "type": "request.headers",
