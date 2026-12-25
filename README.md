@@ -117,20 +117,20 @@ Mac은 `⌘`, Windows는 `Ctrl`을 쓴다.
 화면은 항상 기기에 저장된 내용을 보여 주고 서버를 기다리지 않는다.
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph device["쓰는 기기"]
-    ui["화면"] --> store["기기 저장소"]
-    store --> outbox["보낼 변경 목록"]
+    direction LR
+    ui["화면"] --> store["기기 저장소"] --> outbox["보낼 변경 목록"]
   end
   subgraph neon["Neon"]
-    api["Functions (Hono)"] --> db[("Postgres")]
-    db --> rt["Realtime"]
+    direction LR
+    api["Functions (Hono)"] --> db[("Postgres")] --> rt["Realtime"]
   end
   other["다른 기기"]
 
-  outbox -- "POST /api/ops" --> api
-  rt -. "바뀌었다는 신호" .-> other
-  other -- "GET /api/snapshot" --> api
+  device -- "POST /api/ops" --> neon
+  neon -. "바뀌었다는 신호" .-> other
+  other -- "GET /api/snapshot" --> neon
 ```
 
 - **다시 보내도 하나만 생긴다.** 항목 ID를 기기에서 만들고, 서버는 이미 있는 ID의 추가를 무시한다.
