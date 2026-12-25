@@ -1,6 +1,7 @@
 import { useState, type ComponentRef, type Ref } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
+import { inputColor } from '@/theme/inputColor';
 import { maxScale, radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { AppText } from './AppText';
@@ -38,7 +39,7 @@ export function TextField({ label, onFocus, onBlur, ...rest }: Props) {
           {
             backgroundColor: colors.surface,
             borderColor: focused ? colors.focus : colors.hairline,
-            color: colors.title,
+            color: inputColor(colors),
           },
         ]}
       />

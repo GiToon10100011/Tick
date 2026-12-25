@@ -13,6 +13,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { useData } from '@/data/dataStore';
 import type { Item, Kind } from '@/data/types';
 import { isMac, platform } from '@/desktop/modKey';
+import { inputColor } from '@/theme/inputColor';
 import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { AppText } from '@/ui/AppText';
@@ -156,7 +157,7 @@ export function Composer({ active = true, onPickCategory, onAdd }: Props) {
           keyboardAppearance={scheme}
           maxFontSizeMultiplier={MAX_SCALE}
           selectionColor={colors.focus}
-          style={[font, isWeb && { lineHeight }, styles.input, { color: colors.title }]}
+          style={[font, isWeb && { lineHeight }, styles.input, { color: inputColor(colors) }]}
         />
       </View>
       {onPickCategory && (

@@ -1,10 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { act } from 'react';
+import { DynamicColorIOS } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
 import { useData } from '@/data/dataStore';
+import { dark, light } from '@/theme/tokens';
 import { Composer } from '../Composer';
 import { useUi } from '../uiStore';
 
@@ -41,6 +43,13 @@ test('기기 글자를 최대로 키워도 안내 문구가 잘리지 않게 1.5
   await render(<Composer />, { wrapper: GestureHandlerRootView });
   expect(screen.getByLabelText(TODO)).toHaveProp('maxFontSizeMultiplier', 1.5);
   expect(screen.getByText(TODO, { includeHiddenElements: true })).toHaveProp('maxFontSizeMultiplier', 1.5);
+});
+
+test('글자색은 라이트와 다크 색을 함께 가져 쓰던 글도 화면 모드를 따라 바뀐다', async () => {
+  await render(<Composer />, { wrapper: GestureHandlerRootView });
+  expect(screen.getByLabelText(TODO)).toHaveStyle({
+    color: DynamicColorIOS({ light: light.title, dark: dark.title }),
+  });
 });
 
 test('아이콘을 누르면 안내 문구가 바뀌고 글은 남는다', async () => {

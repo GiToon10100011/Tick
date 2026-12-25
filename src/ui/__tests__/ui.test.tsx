@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { DynamicColorIOS } from 'react-native';
 
-import { light, type } from '@/theme/tokens';
+import { dark, light, type } from '@/theme/tokens';
 import { AppText } from '../AppText';
 import { Button } from '../Button';
 import { Chip } from '../Chip';
@@ -23,6 +24,13 @@ test('기기 글자를 최대로 키워도 본문은 2배, 큰 제목은 1.5배�
   expect(screen.getByText('우유 사기')).toHaveProp('maxFontSizeMultiplier', 2);
   expect(screen.getByText('전체')).toHaveProp('maxFontSizeMultiplier', 1.5);
   expect(screen.getByLabelText('이름')).toHaveProp('maxFontSizeMultiplier', 2);
+});
+
+test('TextField의 글자색은 라이트와 다크 색을 함께 가져 쓰던 글도 화면 모드를 따라 바뀐다', async () => {
+  await render(<TextField label="이름" />);
+  expect(screen.getByLabelText('이름')).toHaveStyle({
+    color: DynamicColorIOS({ light: light.title, dark: dark.title }),
+  });
 });
 
 test('Button은 누르면 한 번 실행한다', async () => {
